@@ -54,9 +54,16 @@ final class Contacts
 
     public static function normalizeLang(mixed $v): string
     {
-        $v = strtolower(substr(trim((string) $v), 0, 2));
-        $map = ['ca' => 'ca', 'es' => 'es', 'en' => 'en', 'fr' => 'fr', 'ct' => 'ca', 'sp' => 'es', 'ga' => 'ca'];
-        return $map[$v] ?? '';
+        $full = mb_strtolower(trim((string) $v));
+        // Names first ("Castellano" starts like "ca"), then ISO codes and locales (es_ES, eu-ES…).
+        $names = ['català' => 'ca', 'catala' => 'ca', 'catalan' => 'ca', 'catalán' => 'ca', 'castellano' => 'es', 'castellà' => 'es', 'español' => 'es', 'espanol' => 'es', 'spanish' => 'es',
+            'galego' => 'gl', 'gallego' => 'gl', 'gallec' => 'gl', 'galician' => 'gl', 'euskara' => 'eu', 'euskera' => 'eu', 'basc' => 'eu', 'vasco' => 'eu', 'basque' => 'eu',
+            'english' => 'en', 'anglès' => 'en', 'inglés' => 'en', 'français' => 'fr', 'francès' => 'fr', 'francés' => 'fr', 'french' => 'fr'];
+        if (isset($names[$full])) {
+            return $names[$full];
+        }
+        $map = ['ca' => 'ca', 'es' => 'es', 'gl' => 'gl', 'eu' => 'eu', 'en' => 'en', 'fr' => 'fr', 'ct' => 'ca', 'sp' => 'es'];
+        return $map[substr($full, 0, 2)] ?? '';
     }
 
     /**

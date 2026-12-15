@@ -39,7 +39,7 @@ final class Ai
     public const REF_MAX_KB = 10240;
     private const REF_MAX_SIDE = 2048;
 
-    private const LANG_NAMES = ['ca' => 'català', 'es' => 'castellà (espanyol)', 'en' => 'anglès', 'fr' => 'francès'];
+    private const LANG_NAMES = ['ca' => 'català', 'es' => 'castellà (espanyol)', 'gl' => 'gallec (galego)', 'eu' => 'basc (euskara)', 'en' => 'anglès', 'fr' => 'francès'];
 
     public function __construct(private ?array $project = null)
     {

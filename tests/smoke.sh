@@ -90,6 +90,9 @@ curl -s -c $J -b $J "$B/campanyes/$CES/previsualitza" | grep -q 'Darte de baja d
 post /plantilles -d name="Template EN" -d language=en >/dev/null
 TEN=$(sql "SELECT id FROM templates WHERE name='Template EN'")
 curl -s -c $J -b $J "$B/plantilles/$TEN/previsualitza" | grep -q 'Unsubscribe from this list' && ok "plantilla: peu legal en anglès" || bad "peu en anglès"
+post /plantilles -d name="Template EU" -d language=eu >/dev/null
+TEU=$(sql "SELECT id FROM templates WHERE name='Template EU'")
+curl -s -c $J -b $J "$B/plantilles/$TEU/previsualitza" | grep -q 'Eman baja zerrenda honetan' && ok "plantilla: peu legal en euskara" || bad "peu en euskara"
 r=$(post /campanyes -d name="Des de plantilla EN en català" -d template_id=$TEN -d language=ca)
 CFT=$(sql "SELECT MAX(id) FROM campaigns")
 expect "plantilla en un altre idioma: el correu queda en l'idioma triat" "$(sql "SELECT JSON_UNQUOTE(JSON_EXTRACT(doc,'$.primary')) FROM campaigns WHERE id=$CFT")" "ca"
@@ -259,6 +262,13 @@ expect "idioma triat" "$(sql "SELECT language FROM contacts WHERE email='jordi@e
 expect "un idioma no ofert es desa com el de la pàgina" "$(sql "SELECT language FROM contacts WHERE email='pirata@electia.cat'")" "es"
 post /formularis/$FE -d title="Electia newsletter" -d slug=$FES -d "lists[]=$LIST" -d "fields[]=language" -d language=es -d active=1 >/dev/null
 expect "cal almenys un idioma" "$(sql "SELECT JSON_EXTRACT(fields, '\$[1].options') FROM forms WHERE id=$FE" | tr -d ' ')" '["ca","es"]'
+
+post /formularis -d title="Boletín galego" -d "lists[]=$LIST" -d "fields[]=language" -d "languages[]=gl" -d "languages[]=eu" -d language=gl -d double_optin=0 -d active=1 >/dev/null
+FGS=$(sql "SELECT slug FROM forms WHERE title='Boletín galego'")
+PG=$(curl -s "$B/f/$FGS")
+echo "$PG" | grep -q 'Subscribirme' && ok "formulari en galego" || bad "formulari en galego"
+echo "$PG" | grep -q '<option value="eu"' && echo "$PG" | grep -q 'Euskara' && ok "ofereix l'euskara" || bad "opció euskara"
+expect "importació: «Galego» i «eu-ES»" "$(php -r 'require "src/Services/Contacts.php"; echo Mailing\Services\Contacts::normalizeLang("Galego"), Mailing\Services\Contacts::normalizeLang("eu-ES"), Mailing\Services\Contacts::normalizeLang("Castellano");')" "gleues"
 
 echo "== Importar i exportar plantilles"
 SPEC=$(curl -s -c $J -b $J "$B/plantilles/format"); echo "$SPEC" | grep -q 'soportic-mailing-template' && ok "guia del format per a Claude" || bad "guia"

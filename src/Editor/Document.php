@@ -15,7 +15,7 @@ namespace Mailing\Editor;
  */
 final class Document
 {
-    public const LANGS = ['ca' => 'Català', 'es' => 'Castellano', 'en' => 'English', 'fr' => 'Français'];
+    public const LANGS = ['ca' => 'Català', 'es' => 'Castellano', 'gl' => 'Galego', 'eu' => 'Euskara', 'en' => 'English', 'fr' => 'Français'];
 
     /** Footer text added to every email (with the unsubscribe link), per language. */
     public const TAIL = [
@@ -23,6 +23,8 @@ final class Document
         'es' => ['why' => 'Recibes este correo porque formas parte de los contactos de %s.', 'unsub' => 'Darte de baja de esta lista', 'view' => 'Ver en el navegador'],
         'en' => ['why' => 'You are receiving this email because you are a contact of %s.', 'unsub' => 'Unsubscribe from this list', 'view' => 'View in your browser'],
         'fr' => ['why' => 'Vous recevez ce message car vous faites partie des contacts de %s.', 'unsub' => 'Se désabonner de cette liste', 'view' => 'Voir dans le navigateur'],
+        'gl' => ['why' => 'Recibes este correo porque formas parte dos contactos de %s.', 'unsub' => 'Darte de baixa desta lista', 'view' => 'Ver no navegador'],
+        'eu' => ['why' => 'Mezu hau jasotzen duzu %s(e)ren kontaktuetako bat zarelako.', 'unsub' => 'Eman baja zerrenda honetan', 'view' => 'Ikusi nabigatzailean'],
     ];
 
     public static function blank(string $lang = 'ca', ?array $doc = null, string $subject = '', string $preheader = ''): array
