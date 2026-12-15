@@ -63,7 +63,17 @@ final class FormController extends Controller
         foreach ((array) input('fields', []) as $key) {
             $key = (string) $key;
             if (in_array($key, Forms::BASE_FIELDS, true) || preg_match('/^camp:[a-z0-9_]{1,40}$/', $key)) {
-                $fields[] = ['key' => $key, 'required' => in_array($key, (array) input('required', []), true)];
+                $field = ['key' => $key, 'required' => in_array($key, (array) input('required', []), true)];
+                if ($key === 'language') {
+                    $langs = array_values(array_intersect(array_keys(Document::LANGS), array_map('strval', (array) input('languages', []))));
+                    if (!$langs) {
+                        $this->fail('Tria almenys un idioma per al camp «Idioma».');
+                    }
+                    if (count($langs) < count(Document::LANGS)) {
+                        $field['options'] = $langs;
+                    }
+                }
+                $fields[] = $field;
             }
         }
         $double = input('double_optin') === '1';

@@ -69,6 +69,25 @@ final class Forms
         return $out;
     }
 
+    /**
+     * Languages a person can choose in the form's "Idioma" field (stored with the
+     * field as "options"); all of them when none were chosen.
+     *
+     * @return array<string, string> code => name
+     */
+    public static function languageOptions(array $form): array
+    {
+        foreach (json_decode((string) $form['fields'], true) ?: [] as $f) {
+            if (($f['key'] ?? '') === 'language' && !empty($f['options']) && is_array($f['options'])) {
+                $out = array_intersect_key(Document::LANGS, array_flip(array_map('strval', $f['options'])));
+                if ($out) {
+                    return $out;
+                }
+            }
+        }
+        return Document::LANGS;
+    }
+
     /** Field label for the public page. */
     public static function label(array $form, string $key, array $custom): string
     {
@@ -146,8 +165,10 @@ final class Forms
                 $data[$f['key']] = $v;
             }
         }
-        if (empty($data['language'])) {
-            $data['language'] = $form['language'];
+        // Only a language the form offers (otherwise the page's, if offered, or the first one).
+        $offered = self::languageOptions($form);
+        if (empty($data['language']) || !isset($offered[$data['language']])) {
+            $data['language'] = isset($offered[$form['language']]) ? $form['language'] : (string) array_key_first($offered);
         }
         $allowed = self::listIds($form);
         $lists = $allowed;

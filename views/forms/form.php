@@ -35,6 +35,12 @@ $base = ['first_name' => 'Nom', 'last_name' => 'Cognoms', 'language' => 'Idioma'
     <?php foreach ($base + array_combine(array_map(static fn ($c) => 'camp:' . $c['key'], $custom), array_column($custom, 'label')) as $k => $label): ?>
         <tr><td><?= e($label) ?></td><td><input type="checkbox" name="fields[]" value="<?= e($k) ?>" <?= array_key_exists($k, $fields) ? 'checked' : '' ?> style="width:18px;height:18px;accent-color:var(--accent)"></td>
         <td><input type="checkbox" name="required[]" value="<?= e($k) ?>" <?= !empty($fields[$k]) ? 'checked' : '' ?> style="width:18px;height:18px;accent-color:var(--accent)"></td></tr>
+        <?php if ($k === 'language'): $offered = $f ? Forms::languageOptions($f) : Document::LANGS; ?>
+        <tr><td colspan="3" style="border-top:0;padding-top:0">
+            <span class="small muted">Idiomes que es poden triar</span>
+            <div class="chips" style="margin-top:6px"><?php foreach (Document::LANGS as $code => $lname): ?><label class="chip"><input type="checkbox" name="languages[]" value="<?= e($code) ?>" <?= isset($offered[$code]) ? 'checked' : '' ?>> <?= e($lname) ?></label><?php endforeach; ?></div>
+        </td></tr>
+        <?php endif; ?>
     <?php endforeach; ?>
     </tbody></table>
 
