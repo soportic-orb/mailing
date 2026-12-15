@@ -78,7 +78,7 @@ body.embed .pf-card { box-shadow: none; padding: 4px 2px; width: 100%; }
             <label class="field"><span><?= e(Forms::t($f, 'email')) ?> *</span><input class="input" type="email" name="email" required autocomplete="email" value="<?= $v('email') ?>"></label>
             <?php foreach ($fields as $fd): $name = str_replace(':', '_', $fd['key']); $label = Forms::label($f, $fd['key'], $custom); ?>
                 <?php if ($fd['key'] === 'language'): ?>
-                    <label class="field"><span><?= e($label) ?><?= $fd['required'] ? ' *' : '' ?></span><select class="input" name="language"><?php foreach (Forms::languages() as $k => $lname): ?><option value="<?= e($k) ?>" <?= ($old['language'] ?? $f['language']) === $k ? 'selected' : '' ?>><?= e($lname) ?></option><?php endforeach; ?></select></label>
+                    <label class="field"><span><?= e($label) ?><?= $fd['required'] ? ' *' : '' ?></span><select class="input" name="language"><?php foreach (Forms::languageOptions($f) as $k => $lname): ?><option value="<?= e($k) ?>" <?= ($old['language'] ?? $f['language']) === $k ? 'selected' : '' ?>><?= e($lname) ?></option><?php endforeach; ?></select></label>
                 <?php else: ?>
                     <label class="field"><span><?= e($label) ?><?= $fd['required'] ? ' *' : '' ?></span><input class="input" name="<?= e($name) ?>" <?= $fd['required'] ? 'required' : '' ?> autocomplete="<?= $fd['key'] === 'first_name' ? 'given-name' : ($fd['key'] === 'last_name' ? 'family-name' : 'off') ?>" value="<?= $v($name) ?>"></label>
                 <?php endif; ?>

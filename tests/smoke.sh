@@ -90,6 +90,9 @@ curl -s -c $J -b $J "$B/campanyes/$CES/previsualitza" | grep -q 'Darte de baja d
 post /plantilles -d name="Template EN" -d language=en >/dev/null
 TEN=$(sql "SELECT id FROM templates WHERE name='Template EN'")
 curl -s -c $J -b $J "$B/plantilles/$TEN/previsualitza" | grep -q 'Unsubscribe from this list' && ok "plantilla: peu legal en anglès" || bad "peu en anglès"
+post /plantilles -d name="Template EU" -d language=eu >/dev/null
+TEU=$(sql "SELECT id FROM templates WHERE name='Template EU'")
+curl -s -c $J -b $J "$B/plantilles/$TEU/previsualitza" | grep -q 'Eman baja zerrenda honetan' && ok "plantilla: peu legal en euskara" || bad "peu en euskara"
 r=$(post /campanyes -d name="Des de plantilla EN en català" -d template_id=$TEN -d language=ca)
 CFT=$(sql "SELECT MAX(id) FROM campaigns")
 expect "plantilla en un altre idioma: el correu queda en l'idioma triat" "$(sql "SELECT JSON_UNQUOTE(JSON_EXTRACT(doc,'$.primary')) FROM campaigns WHERE id=$CFT")" "ca"
@@ -245,6 +248,27 @@ curl -s -X POST "$B/f/$FS" --data-urlencode "_t=$STAMP" -d "email=anna@exemple.c
 expect "torna a subscriure qui s'apunta" "$(sql "SELECT status FROM contacts WHERE email='anna@exemple.cat'")" "subscribed"
 expect "torna a la llista" "$(sql "SELECT lc.status FROM list_contacts lc JOIN contacts c ON c.id=lc.contact_id WHERE c.email='anna@exemple.cat' AND lc.list_id=$LIST")" "subscribed"
 curl -s "$B/f/$FS?embed=1" | grep -q 'class="embed"' && ok "versió per incrustar" || bad "embed"
+
+post /formularis -d title="Electia newsletter" -d "lists[]=$LIST" -d "fields[]=first_name" -d "fields[]=language" -d "languages[]=es" -d "languages[]=ca" -d language=es -d double_optin=0 -d active=1 >/dev/null
+FE=$(sql "SELECT id FROM forms WHERE title='Electia newsletter'"); FES=$(sql "SELECT slug FROM forms WHERE id=$FE")
+expect "idiomes triats desats amb el camp" "$(sql "SELECT JSON_EXTRACT(fields, '\$[1].options') FROM forms WHERE id=$FE" | tr -d ' ')" '["ca","es"]'
+curl -s -c $J -b $J $B/formularis/$FE | grep -q 'name="languages\[\]" value="en" >' && ok "l'editor mostra els idiomes que es poden triar" || bad "caselles d'idiomes"
+PE=$(curl -s "$B/f/$FES")
+echo "$PE" | grep -q '<option value="ca"' && ! echo "$PE" | grep -q '<option value="en"' && ok "el formulari només ofereix els idiomes triats" || bad "opcions d'idioma"
+SE=$(echo "$PE" | grep -o 'name="_t" value="[^"]*"' | cut -d'"' -f4); sleep 2
+curl -s -X POST "$B/f/$FES" --data-urlencode "_t=$SE" -d "email=jordi@electia.cat&first_name=Jordi&language=ca&consent=1" >/dev/null
+curl -s -X POST "$B/f/$FES" --data-urlencode "_t=$SE" -d "email=pirata@electia.cat&first_name=X&language=en&consent=1" >/dev/null
+expect "idioma triat" "$(sql "SELECT language FROM contacts WHERE email='jordi@electia.cat'")" "ca"
+expect "un idioma no ofert es desa com el de la pàgina" "$(sql "SELECT language FROM contacts WHERE email='pirata@electia.cat'")" "es"
+post /formularis/$FE -d title="Electia newsletter" -d slug=$FES -d "lists[]=$LIST" -d "fields[]=language" -d language=es -d active=1 >/dev/null
+expect "cal almenys un idioma" "$(sql "SELECT JSON_EXTRACT(fields, '\$[1].options') FROM forms WHERE id=$FE" | tr -d ' ')" '["ca","es"]'
+
+post /formularis -d title="Boletín galego" -d "lists[]=$LIST" -d "fields[]=language" -d "languages[]=gl" -d "languages[]=eu" -d language=gl -d double_optin=0 -d active=1 >/dev/null
+FGS=$(sql "SELECT slug FROM forms WHERE title='Boletín galego'")
+PG=$(curl -s "$B/f/$FGS")
+echo "$PG" | grep -q 'Subscribirme' && ok "formulari en galego" || bad "formulari en galego"
+echo "$PG" | grep -q '<option value="eu"' && echo "$PG" | grep -q 'Euskara' && ok "ofereix l'euskara" || bad "opció euskara"
+expect "importació: «Galego» i «eu-ES»" "$(php -r 'require "src/Services/Contacts.php"; echo Mailing\Services\Contacts::normalizeLang("Galego"), Mailing\Services\Contacts::normalizeLang("eu-ES"), Mailing\Services\Contacts::normalizeLang("Castellano");')" "gleues"
 
 echo "== Importar i exportar plantilles"
 SPEC=$(curl -s -c $J -b $J "$B/plantilles/format"); echo "$SPEC" | grep -q 'soportic-mailing-template' && ok "guia del format per a Claude" || bad "guia"
