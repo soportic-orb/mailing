@@ -34,7 +34,7 @@ Dissenya un correu electrònic i retorna'l com **un sol objecte JSON** (sense te
 
 ## Regles
 
-- `langs`: un objecte per idioma (`ca`, `es`, `en`, `fr`). `primary` és l'idioma principal. Pots fer-ne un de sol.
+- `langs`: un objecte per idioma (`ca`, `es`, `gl`, `eu`, `en`, `fr`). `primary` és l'idioma principal. Pots fer-ne un de sol.
 - Els blocs es dibuixen en ordre, de dalt a baix. Màxim 150 blocs. Cada bloc té `type` i els seus camps; els que no posis prenen el valor per defecte.
 - Colors sempre en format `"#rrggbb"`. Mides en píxels (números).
 - Imatges: només adreces `https://` públiques (o `"brand:logo"` per al logotip del projecte). Sempre amb `alt`.

@@ -35,7 +35,7 @@ $api = url('api/v1/contacts');
             <label class="field"><span>Contrasenya</span><input class="input" type="password" name="password" autocomplete="new-password" placeholder="<?= !empty($cfg['password']) ? '•••••• (desada; deixa-ho en blanc per mantenir-la)' : '' ?>"></label>
         </div>
         <label class="field"><span>Consulta SQL</span><textarea class="input code" name="query" rows="6" required placeholder="SELECT email, first_name, last_name, 'ca' AS language, id AS external_id, company AS empresa FROM users WHERE newsletter = 1"><?= e($cfg['query'] ?? '') ?></textarea>
-            <small>Ha de tornar una columna <code>email</code>. Opcionals: <code>first_name</code>, <code>last_name</code>, <code>language</code> (ca/es/en/fr), <code>external_id</code>, <code>status</code> (subscribed/unsubscribed). Qualsevol altra columna es desa com a camp personalitzat. Només SELECT. Les contrasenyes es desen xifrades.</small></label>
+            <small>Ha de tornar una columna <code>email</code>. Opcionals: <code>first_name</code>, <code>last_name</code>, <code>language</code> (ca/es/gl/eu/en/fr), <code>external_id</code>, <code>status</code> (subscribed/unsubscribed). Qualsevol altra columna es desa com a camp personalitzat. Només SELECT. Les contrasenyes es desen xifrades.</small></label>
     <?php elseif ($type === 'json'): ?>
         <h2 style="margin-top:8px">Adreça JSON</h2>
         <label class="field"><span>URL</span><input class="input" name="url" type="url" required value="<?= e($cfg['url'] ?? '') ?>" placeholder="https://plataforma.exemple.com/api/newsletter-contacts"></label>
@@ -76,7 +76,8 @@ $api = url('api/v1/contacts');
         <p><b>Esdeveniment</b> (automatitzacions): <code>POST <?= e(url('api/v1/events')) ?></code> amb <code>{"event":"registre","email":"…"}</code>.</p>
         <p><b>Baixa</b> (no rebrà més correus): <code>POST <?= e(url('api/v1/contacts/unsubscribe')) ?></code> amb <code>{"email":"…"}</code></p>
         <p><b>Treure de la llista</b>: <code>POST <?= e(url('api/v1/contacts/remove')) ?></code> amb <code>{"email":"…"}</code></p>
-        <p style="margin-bottom:0">Comprovar la clau: <code>GET <?= e(url('api/v1/ping')) ?></code>. Resposta JSON amb el resultat de cada contacte.</p>
+        <p>Comprovar la clau: <code>GET <?= e(url('api/v1/ping')) ?></code>. Resposta JSON amb el resultat de cada contacte.</p>
+        <p style="margin-bottom:0"><b>Guia d'integració</b> per a qui programa la plataforma o per donar a un agent d'IA (Claude Code, ChatGPT…): <a href="<?= e(url('integration')) ?>" target="_blank" rel="noopener"><?= e(url('integration')) ?></a></p>
     </div></div>
 <?php endif; ?>
 <?php if ($history): ?>
