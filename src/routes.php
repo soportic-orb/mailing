@@ -30,6 +30,9 @@ $r->get('/f/{slug:[a-z0-9-]+}', [C\PublicFormController::class, 'show'], $pub);
 $r->post('/f/{slug:[a-z0-9-]+}', [C\PublicFormController::class, 'submit'], $pub);
 $r->get('/f/{slug:[a-z0-9-]+}/confirma/{token:[A-Za-z0-9]+}', [C\PublicFormController::class, 'confirm'], $pub);
 $r->get('/cron/{key}', [C\ApiController::class, 'cron'], $pub);
+$r->get('/integration', [C\DocsController::class, 'integration'], $pub);
+$r->get('/integration.md', [C\DocsController::class, 'integrationMarkdown'], $pub);
+$r->get('/llms.txt', [C\DocsController::class, 'llms'], $pub);
 
 // Session
 $r->get('/login', [C\AuthController::class, 'form']);
@@ -201,7 +204,7 @@ if (Updater::inMaintenance() && !str_starts_with($path, '/img/') && !str_starts_
 }
 
 // No cron? Signed-in pages move the queue along (after the response is sent).
-if (!preg_match('#^/(cron|webhook|img|api|u|v|f)/#', $path)) {
+if (!preg_match('#^/(cron|webhook|img|api|u|v|f)/|^/(integration|llms)#', $path)) {
     Cron::maybeInline();
 }
 

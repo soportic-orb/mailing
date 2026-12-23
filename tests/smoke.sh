@@ -270,6 +270,17 @@ echo "$PG" | grep -q 'Subscribirme' && ok "formulari en galego" || bad "formular
 echo "$PG" | grep -q '<option value="eu"' && echo "$PG" | grep -q 'Euskara' && ok "ofereix l'euskara" || bad "opció euskara"
 expect "importació: «Galego» i «eu-ES»" "$(php -r 'require "src/Services/Contacts.php"; echo Mailing\Services\Contacts::normalizeLang("Galego"), Mailing\Services\Contacts::normalizeLang("eu-ES"), Mailing\Services\Contacts::normalizeLang("Castellano");')" "gleues"
 
+echo "== Guia d'integració (pública)"
+GI=$(curl -s -D /tmp/gi.h "$B/integration")
+grep -q '^HTTP/1.1 200' /tmp/gi.h && echo "$GI" | grep -q '<h1 id="mailing-integration-guide">' && ok "pàgina /integration sense sessió" || bad "pàgina /integration"
+echo "$GI" | grep -q 'rel="alternate" type="text/markdown"' && ok "enllaça la versió Markdown per als agents" || bad "alternate markdown"
+echo "$GI" | grep -q '<script>alert' && bad "HTML sense escapar" || ok "contingut escapat"
+echo "$GI" | grep -q "<a href=\"#consent-and-subscription-rules\">" && ok "enllaços interns a les seccions" || bad "àncores"
+curl -s -D /tmp/gm.h -o /tmp/gm.md "$B/integration.md"
+grep -qi '^content-type: text/markdown' /tmp/gm.h && grep -q "$B/api/v1/contacts" /tmp/gm.md && ok "/integration.md amb l'adreça d'aquesta instal·lació" || bad "integration.md"
+curl -s "$B/llms.txt" | grep -q "$B/integration.md" && ok "/llms.txt apunta a la guia" || bad "llms.txt"
+for ep in $(grep -o "'/api/v1/[a-z/]*'" src/routes.php | tr -d "'"); do grep -q "$ep" docs/integration.md || bad "la guia no documenta $ep"; done; ok "la guia documenta tots els endpoints de l'API"
+
 echo "== Importar i exportar plantilles"
 SPEC=$(curl -s -c $J -b $J "$B/plantilles/format"); echo "$SPEC" | grep -q 'soportic-mailing-template' && ok "guia del format per a Claude" || bad "guia"
 EX=$(echo "$SPEC" | awk '/^## Exemple complet/{f=1} f&&/^```json/{g=1;next} g&&/^```/{exit} g')

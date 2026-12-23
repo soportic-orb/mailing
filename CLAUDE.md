@@ -33,6 +33,11 @@ OTA copies files only). UI in Catalan; code and commits in English.
   through `Notify` (never push from a request that sends email); Web Push is
   done with OpenSSL in `WebPush` (no libraries).
 
+- `docs/integration.md` is the public integration guide for other platforms and
+  their AI agents, served at `/integration` (HTML), `/integration.md` and
+  `/llms.txt` (`DocsController`, `Core\Markdown`). Update it whenever the API
+  (`ApiController`, `Sync::mapItem`, `Contacts::upsert`) or the embedded forms change.
+
 - `docs/format-plantilles.md` is generated: after changing `MailDoc` or
   `TemplateFormat`, run `php bin/console.php template-format > docs/format-plantilles.md`
   (CI fails if it is out of date).

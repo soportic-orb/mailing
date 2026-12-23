@@ -126,7 +126,7 @@ final class TemplateFormat
                 'langs' => ['ca' => ['subject' => 'Assumpte del correu', 'preheader' => 'Resum que es veu a la safata d\'entrada', 'doc' => ['settings' => ['…' => '…'], 'blocks' => [['type' => 'header', '…' => '…'], ['type' => 'heading', '…' => '…']]]]],
             ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n```\n\n"
             . "## Regles\n\n"
-            . "- `langs`: un objecte per idioma (`ca`, `es`, `en`, `fr`). `primary` és l'idioma principal. Pots fer-ne un de sol.\n"
+            . "- `langs`: un objecte per idioma (" . implode(', ', array_map(static fn ($l) => '`' . $l . '`', array_keys(Document::LANGS))) . "). `primary` és l'idioma principal. Pots fer-ne un de sol.\n"
             . "- Els blocs es dibuixen en ordre, de dalt a baix. Màxim " . MailDoc::MAX_BLOCKS . " blocs. Cada bloc té `type` i els seus camps; els que no posis prenen el valor per defecte.\n"
             . "- Colors sempre en format `\"#rrggbb\"`. Mides en píxels (números).\n"
             . "- Imatges: només adreces `https://` públiques (o `\"brand:logo\"` per al logotip del projecte). Sempre amb `alt`.\n"

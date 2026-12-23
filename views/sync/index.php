@@ -7,7 +7,7 @@
 <div class="alert ok">
     <b>Clau de l'API (copia-la ara: no es tornarà a mostrar)</b><br>
     <code id="tok" style="font-size:14px"><?= e($token['token']) ?></code> <button class="btn sm secondary" type="button" data-copy="tok">Copia</button>
-    <p style="margin:10px 0 0" class="small">Des de la plataforma: <code>POST <?= e(url('api/v1/contacts')) ?></code> amb la capçalera <code>Authorization: Bearer &lt;clau&gt;</code>. Exemples a la fitxa de la connexió.</p>
+    <p style="margin:10px 0 0" class="small">Des de la plataforma: <code>POST <?= e(url('api/v1/contacts')) ?></code> amb la capçalera <code>Authorization: Bearer &lt;clau&gt;</code>. Exemples a la fitxa de la connexió. Guia completa per a qui desenvolupa la integració (també per a agents d'IA com Claude Code): <a href="<?= e(url('integration')) ?>" target="_blank" rel="noopener"><?= e(url('integration')) ?></a>.</p>
 </div>
 <?php endif; ?>
 <div class="card">
