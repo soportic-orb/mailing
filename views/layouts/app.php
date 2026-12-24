@@ -38,6 +38,7 @@ $moreOn = !array_filter(array_merge($tabs), static fn ($k) => $on($sec[$k][0])) 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="csrf-token" content="<?= e(Csrf::token()) ?>">
+<meta name="upload-max" content="<?= upload_limit() ?>">
 <?php if ($pushKey !== ''): ?><meta name="push-key" content="<?= e($pushKey) ?>"><?php endif; ?>
 <meta name="robots" content="noindex">
 <title><?= e(($title ?? 'Mailing') . ' · Mailing Soportic') ?></title>

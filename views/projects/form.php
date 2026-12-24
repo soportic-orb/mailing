@@ -15,7 +15,7 @@
         <label class="field"><span>Idioma principal dels correus</span><select class="input" name="default_language"><?php foreach (Document::LANGS as $k => $v): ?><option value="<?= e($k) ?>" <?= ($p['default_language'] ?? 'ca') === $k ? 'selected' : '' ?>><?= e($v) ?></option><?php endforeach; ?></select></label>
         <span class="field-label">Logotip</span>
         <?php if ($logo): ?><img src="<?= e($logo) ?>" alt="" style="max-height:60px;max-width:240px;display:block;margin:0 0 8px;background:#f6f7f9;border-radius:8px;padding:6px"><label class="check"><input type="checkbox" name="logo_remove" value="1"> Treu el logotip</label><?php endif; ?>
-        <label class="field"><input class="input" type="file" name="logo" accept="image/png,image/jpeg,image/gif"><small>PNG o JPG (amb fons transparent o blanc). O l'adreça d'una imatge:</small></label>
+        <label class="field"><input class="input" type="file" name="logo" accept="image/png,image/jpeg,image/gif" data-max-width="1200"><small>PNG o JPG (amb fons transparent o blanc). O l'adreça d'una imatge:</small></label>
         <label class="field"><input class="input" name="logo_url" placeholder="https://…/logo.png" value="<?= e(str_starts_with((string) ($p['logo_src'] ?? ''), 'https://') ? $p['logo_src'] : '') ?>"></label>
     </div></div>
     <div>

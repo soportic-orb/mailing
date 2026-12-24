@@ -181,7 +181,7 @@ final class EditorController extends Controller
     {
         $f = $_FILES['image'] ?? null;
         if (!$f || ($f['error'] ?? 1) !== UPLOAD_ERR_OK) {
-            json_response(['ok' => false, 'message' => 'Tria una imatge (màxim ' . intdiv(Images::MAX_KB, 1024) . ' MB).'], 422);
+            json_response(['ok' => false, 'message' => $f ? upload_error((int) ($f['error'] ?? UPLOAD_ERR_NO_FILE)) : 'Tria una imatge (màxim ' . fmt_mb(min(Images::MAX_KB * 1024, upload_limit())) . ').'], $f && in_array($f['error'] ?? 0, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) ? 413 : 422);
         }
         try {
             $img = Images::storeBytes((string) file_get_contents($f['tmp_name']), (string) $f['name'], $this->pid(), Auth::id());

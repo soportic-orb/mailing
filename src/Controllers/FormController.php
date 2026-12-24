@@ -88,7 +88,7 @@ final class FormController extends Controller
         $slug = Forms::slug($slugIn !== '' ? $slugIn : $title, (int) ($f['id'] ?? 0));
         $row = [
             'title' => $title, 'slug' => $slug, 'intro' => str_input('intro', 5000) ?: null,
-            'language' => isset(Document::LANGS[input('language')]) ? (string) input('language') : 'ca',
+            'language' => isset(Document::LANGS[(string) input('language')]) ? (string) input('language') : 'ca',
             'list_ids' => json_encode(array_values(array_map('intval', $lists))), 'choose_lists' => input('choose_lists') === '1' ? 1 : 0,
             'fields' => json_encode($fields), 'button_text' => str_input('button_text', 80),
             'success_text' => str_input('success_text', 1000) ?: null, 'consent_text' => str_input('consent_text', 1000) ?: null,
