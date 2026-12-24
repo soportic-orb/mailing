@@ -55,7 +55,7 @@ final class ProjectController extends Controller
         $row = [
             'name' => $name, 'slug' => $slug, 'color' => $color, 'website' => $website ?: null,
             'company' => str_input('company', 190) ?: null, 'postal_address' => str_input('postal_address', 500) ?: null,
-            'default_language' => isset(Document::LANGS[input('default_language')]) ? (string) input('default_language') : 'ca',
+            'default_language' => isset(Document::LANGS[(string) input('default_language')]) ? (string) input('default_language') : 'ca',
         ];
         $logoUrl = str_input('logo_url', 255);
         if (!empty($_FILES['logo']['tmp_name']) && ($_FILES['logo']['error'] ?? 1) === UPLOAD_ERR_OK) {
