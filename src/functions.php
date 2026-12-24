@@ -264,3 +264,40 @@ function favicon_tag(bool $pwa = false): string
         . '<meta name="apple-mobile-web-app-title" content="Mailing">'
         . '<meta name="apple-mobile-web-app-status-bar-style" content="default">';
 }
+
+/** Bytes of a php.ini size ("8M", "512K", "1G"); 0 means no limit. */
+function ini_bytes(string $key): int
+{
+    $v = trim((string) ini_get($key));
+    $n = (int) $v;
+    return match (strtoupper(substr($v, -1))) {
+        'G' => $n * 1024 ** 3,
+        'M' => $n * 1024 ** 2,
+        'K' => $n * 1024,
+        default => $n,
+    };
+}
+
+/** Largest file the server accepts in one upload (php.ini upload_max_filesize and post_max_size). */
+function upload_limit(): int
+{
+    $limits = array_filter([ini_bytes('upload_max_filesize'), ini_bytes('post_max_size')], static fn (int $b) => $b > 0);
+    return $limits ? min($limits) : 64 * 1024 ** 2;
+}
+
+function fmt_mb(int $bytes): string
+{
+    $mb = $bytes / 1024 ** 2;
+    return ($mb >= 10 || floor($mb) == $mb ? (string) (int) floor($mb) : number_format($mb, 1, ',', '')) . ' MB';
+}
+
+/** Message for a failed upload ($_FILES[…]['error']). */
+function upload_error(int $error): string
+{
+    return match ($error) {
+        UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'El fitxer és massa gran: el màxim és ' . fmt_mb(upload_limit()) . '. Redueix-lo i torna-ho a provar.',
+        UPLOAD_ERR_PARTIAL => 'El fitxer no ha arribat sencer. Torna-ho a provar.',
+        UPLOAD_ERR_NO_FILE => 'Tria un fitxer.',
+        default => 'No s\'ha pogut rebre el fitxer (error ' . $error . ' del servidor).',
+    };
+}

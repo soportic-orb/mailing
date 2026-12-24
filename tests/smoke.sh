@@ -281,6 +281,19 @@ grep -qi '^content-type: text/markdown' /tmp/gm.h && grep -q "$B/api/v1/contacts
 curl -s "$B/llms.txt" | grep -q "$B/integration.md" && ok "/llms.txt apunta a la guia" || bad "llms.txt"
 for ep in $(grep -o "'/api/v1/[a-z/]*'" src/routes.php | tr -d "'"); do grep -q "$ep" docs/integration.md || bad "la guia no documenta $ep"; done; ok "la guia documenta tots els endpoints de l'API"
 
+echo "== Fitxers massa grans"
+PMAX=$(php -r 'require "src/functions.php"; echo ini_bytes("post_max_size");'); UMAX=$(php -r 'require "src/functions.php"; echo ini_bytes("upload_max_filesize");')
+head -c $((PMAX + 1048576)) /dev/zero > /tmp/massa.png
+R=$(curl -s -c $J -b $J -X POST "$B/projectes/1" -F "_csrf=$T" -F name=Emergencing -F "logo=@/tmp/massa.png;type=image/png" -w "\n%{http_code}")
+[ "$(echo "$R" | tail -1)" = "413" ] && echo "$R" | grep -q 'El que has enviat és massa gran' && ok "un logotip més gran que post_max_size explica el límit (no «sessió caducada»)" || bad "límit de post_max_size: $(echo "$R" | tail -1)"
+if [ "$UMAX" -lt "$PMAX" ]; then
+    head -c $((UMAX + 1024)) /dev/zero > /tmp/massa.png
+    curl -s -c $J -b $J -X POST "$B/projectes/1" -H "Referer: $B/projectes/1" -F "_csrf=$T" -F name=Emergencing -F "logo=@/tmp/massa.png;type=image/png" -o /dev/null
+    curl -s -c $J -b $J "$B/projectes/1" | grep -q 'Logotip: el fitxer és massa gran' && ok "un logotip més gran que upload_max_filesize avisa" || bad "límit d'upload_max_filesize"
+fi
+curl -s -c $J -b $J "$B/" | grep -q '<meta name="upload-max" content="[0-9]' && ok "la pàgina indica el límit al navegador" || bad "meta upload-max"
+rm -f /tmp/massa.png
+
 echo "== Importar i exportar plantilles"
 SPEC=$(curl -s -c $J -b $J "$B/plantilles/format"); echo "$SPEC" | grep -q 'soportic-mailing-template' && ok "guia del format per a Claude" || bad "guia"
 EX=$(echo "$SPEC" | awk '/^## Exemple complet/{f=1} f&&/^```json/{g=1;next} g&&/^```/{exit} g')

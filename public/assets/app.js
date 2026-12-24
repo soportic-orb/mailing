@@ -24,6 +24,52 @@
         var b = f.querySelector('button[type="submit"][data-busy]');
         if (b) { setTimeout(function () { b.disabled = true; b.textContent = b.dataset.busy; }, 0); }
     });
+    // Fitxers: el servidor descarta tot el formulari si passa del límit de PHP. Les imatges
+    // massa grans (o més amples que data-max-width) es redueixen al navegador; la resta s'avisa.
+    var upMax = parseInt((document.querySelector('meta[name="upload-max"]') || {}).content, 10) || 0;
+    function mb(b) { return (b / 1048576).toFixed(b < 10485760 ? 1 : 0).replace('.', ',') + ' MB'; }
+    function shrink(file, maxW, maxBytes) {
+        return new Promise(function (resolve, reject) {
+            var url = URL.createObjectURL(file), img = new Image();
+            img.onload = function () {
+                URL.revokeObjectURL(url);
+                var w = img.naturalWidth, h = img.naturalHeight, tries = 0;
+                (function attempt(width, asJpeg) {
+                    var c = document.createElement('canvas'), k = Math.min(1, width / w);
+                    c.width = Math.round(w * k); c.height = Math.round(h * k);
+                    var x = c.getContext('2d');
+                    if (asJpeg) { x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); }
+                    x.drawImage(img, 0, 0, c.width, c.height);
+                    var type = asJpeg ? 'image/jpeg' : 'image/png';
+                    c.toBlob(function (b) {
+                        if (!b) { reject(); return; }
+                        if (maxBytes && b.size > maxBytes && ++tries < 6) { attempt(asJpeg ? Math.round(width * 0.8) : width, true); return; }
+                        if (maxBytes && b.size > maxBytes) { reject(); return; }
+                        resolve(new File([b], file.name.replace(/\.\w+$/, '') + (asJpeg ? '.jpg' : '.png'), { type: type }));
+                    }, type, 0.86);
+                })(Math.min(w, maxW || w), file.type === 'image/jpeg');
+            };
+            img.onerror = function () { URL.revokeObjectURL(url); reject(); };
+            img.src = url;
+        });
+    }
+    document.addEventListener('change', function (e) {
+        var inp = e.target;
+        if (!inp.matches || !inp.matches('form input[type="file"]') || !inp.files || !inp.files.length || inp.multiple) return;
+        var f = inp.files[0], maxW = parseInt(inp.dataset.maxWidth, 10) || 0;
+        var isImg = /^image\/(png|jpeg)$/.test(f.type);
+        var tooBig = upMax && f.size > upMax * 0.95;
+        if (!tooBig && !(isImg && maxW)) return;
+        if (!isImg) { mlToast('«' + f.name + '» ocupa ' + mb(f.size) + ' i el màxim és ' + mb(upMax) + '.', true); inp.value = ''; return; }
+        var form = inp.form, btns = form.querySelectorAll('button[type="submit"]');
+        btns.forEach(function (b) { b.disabled = true; });
+        shrink(f, maxW || 2400, upMax ? Math.floor(upMax * 0.9) : 0).then(function (small) {
+            if (small.size >= f.size && !tooBig) return;
+            try { var dt = new DataTransfer(); dt.items.add(small); inp.files = dt.files; } catch (err) { if (tooBig) throw err; }
+        }).catch(function () {
+            if (tooBig) { mlToast('«' + f.name + '» ocupa ' + mb(f.size) + ' i el màxim és ' + mb(upMax) + '. Redueix la imatge i torna-ho a provar.', true); inp.value = ''; }
+        }).then(function () { btns.forEach(function (b) { b.disabled = false; }); });
+    });
     // Canvi de projecte.
     var ps = document.getElementById('proj-select');
     if (ps) ps.addEventListener('change', function () { ps.form.submit(); });

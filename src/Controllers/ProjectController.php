@@ -65,6 +65,8 @@ final class ProjectController extends Controller
             } catch (\RuntimeException $e) {
                 $this->fail($e->getMessage());
             }
+        } elseif (($_FILES['logo']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+            $this->fail('Logotip: ' . lcfirst(upload_error((int) $_FILES['logo']['error'])));
         } elseif ($logoUrl !== '' && preg_match('#^https://#', $logoUrl)) {
             $row['logo_src'] = $logoUrl;
         } elseif (input('logo_remove') === '1') {
