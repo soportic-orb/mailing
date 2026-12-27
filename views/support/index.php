@@ -18,7 +18,7 @@ $q = static fn (array $over): string => '?' . http_build_query(array_filter(arra
         <li>Marca <b>Suport</b> a «Què pot fer aquesta clau» i copia la clau <code>mlg_…</code>.</li>
         <li>Dona la clau i la guia <a href="<?= e(url('integration/support')) ?>" target="_blank" rel="noopener"><?= e(url('integration/support')) ?></a> a qui programa la plataforma (o a Claude Code).</li>
     </ol>
-    <p class="small muted" style="margin-bottom:0">Les persones de la plataforma obren tiquets des de la seva app; aquí els respons i elles reben la resposta per correu i a la plataforma.</p>
+    <p class="small muted" style="margin-bottom:0">Els usuaris continuen fent servir el suport de la seva app com sempre (no hi canvia res); la plataforma reenvia els tiquets aquí i rep les respostes que hi escrius.</p>
 </div></div>
 <?php endif; ?>
 <div class="support-layout">

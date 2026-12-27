@@ -42,6 +42,10 @@ OTA copies files only). UI in Catalan; code and commits in English.
   (`connectors.scopes`); internal notes never reach the requester, the API or
   webhooks. `docs/integration-support.md` is its public guide
   (`/integration/support`, `/integration/support.md`): update it with the API.
+  Its golden rule: connecting a platform never changes the platform's user side
+  (app, user panels, notifications, the API its apps call); only its backend and
+  admin panel change (mirror mode, webhook `ticket.replied` carries the message
+  id and attachments).
 
 - `docs/integration.md` is the public integration guide for other platforms and
   their AI agents, served at `/integration` (HTML), `/integration.md` and
