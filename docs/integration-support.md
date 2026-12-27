@@ -4,20 +4,64 @@ How to connect a platform (a web app, a SaaS, a mobile app with its backend) to 
 
 This page is written for developers **and for AI coding agents** (Claude Code, ChatGPT, Codex, Cursor…). If you are an agent: read it whole before writing code, follow the [rules](#rules), and finish with the [checklist](#checklist-for-a-finished-integration). Plain Markdown version: https://connecta.soportic.es/integration/support.md. The mailing (contacts, newsletters) has its own guide: https://connecta.soportic.es/integration.md.
 
+## The golden rule: users see no change
+
+**The integration only changes the administration side of the platform. The user's side is not modified.**
+
+- The app (web, iOS, Android) and the user panels keep **exactly** the same screens, texts, translations, flows, URLs, buttons, badges and notifications they have now. A user who opens a request, reads an answer or replies must not notice anything different.
+- The API that the platform's own frontend and mobile apps call keeps the same endpoints, fields and responses. **A mobile app must keep working without a new build or store release.** Do not change app code, `app.json`, frontend components or user-facing copy.
+- The emails and push notices the user gets from the platform stay the same (same sender, templates and moments). Connecta's own emails to the user are turned **off** for platforms that already have a support module (see [Connecta's emails](#connecta-s-emails-to-the-user)).
+- What changes: the **team** stops answering in the platform's own admin inbox and answers in Connecta's unified inbox. Only backend code and the admin panel are touched.
+
+If a change you are about to make would be visible to a user, stop: it is outside this integration.
+
 ## What Connecta does and what your platform does
 
-Connecta keeps the tickets: who asked, the conversation, the attachments, the status, who in the team handles it, and internal notes. The team answers from the inbox (**Suport** in the Connecta web app), where tickets from every platform are together and can be filtered by platform.
+Connecta keeps a copy of every ticket for the team: who asked, the conversation, the attachments, the status, who handles it, and internal notes. The team answers from the inbox (**Suport** in the Connecta web app), where tickets from every platform are together and can be filtered by platform.
 
-Your platform:
+Your platform's **backend** (never its user interface):
 
-- **creates a ticket** when a user sends a request from its help page, contact form or app (`POST /api/v1/support/tickets`);
-- **shows the user their tickets** and the conversation, read from Connecta (`GET /api/v1/support/tickets?external_user_id=…`), and lets them reply (`POST …/messages`) and close a ticket (`POST …/close`);
-- **optionally receives a webhook** when the team replies or changes a status, to notify the user (push, in-app badge, its own email);
-- **does not keep its own copy** of tickets and messages: Connecta is the source of truth. If the platform had its own helpdesk (tickets tables, an admin inbox), it is replaced by these calls.
+- **forwards every new request** of a user to Connecta (`POST /api/v1/support/tickets`) and every new message of the user on it (`POST …/messages`), right after saving it as it does today;
+- **receives the team's answers** by webhook (`ticket.replied`, `ticket.status_changed`) and delivers them to the user through the platform's existing path: the same tables, the same notifications, the same screens, as if an agent had answered in the old admin inbox;
+- **retires the agent side** of its old helpdesk (admin inbox, reply forms), or leaves it read-only;
+- deletes the user's tickets in Connecta when an account is deleted (`POST /api/v1/support/forget`).
 
-By default Connecta also emails the user: an acknowledgement when the ticket is created, and every reply of the team, with a button to the conversation. Both can be turned off per platform (**Suport › Configuració**), for example when the platform notifies its users itself.
+There are two ways to build it, see [Integration modes](#integration-modes): **mirroring** (the platform already has a support module: the default) and **reading from Connecta** (a platform without one).
 
 Each platform is a **project** in Connecta. All calls with a key only see the tickets of that key's project.
+
+## Integration modes
+
+### A. Mirror (platform with its own support module) — the default
+
+The platform keeps its support tables and every user-facing endpoint untouched. Connecta becomes the team's inbox:
+
+1. Add one nullable column to the platform's tickets table, for example `connecta_ticket_id` (an additive migration).
+2. Where the platform creates a ticket (after its own insert and its own notifications), call `POST /api/v1/support/tickets` with the same subject, message, attachments, the user's `email`, `name`, `external_user_id`, `language` and a small `context`; store the returned `ticket.id` in `connecta_ticket_id`.
+3. Where the platform saves a new message of the user on an existing ticket, call `POST /api/v1/support/tickets/{connecta_ticket_id}/messages`.
+4. On the webhook `ticket.replied`, insert the agent message in the platform's own messages table (author "agent"/"staff", the `author_name`, the `body`, the attachments downloaded with `GET …/attachments/{id}`), update the platform's own status and unread fields, and fire **the same notification code** the old admin reply used (push, email, in-app badge). Ignore a `message.id` already stored.
+5. On `ticket.status_changed`, map the status to the platform's own values (see the table below) and save it like the old admin panel did.
+6. Make these calls from a background job or after the response, with retries: a failure of Connecta must never fail the user's request (the user already sees their ticket, saved locally).
+7. Remove or hide the agent inbox and reply forms in the platform's admin panel; keep a link to Connecta's **Suport**. Leave the rest of the admin panel as it was.
+8. In Connecta, **Suport › Configuració** for this project: turn off *Confirma la recepció* and *Envia per correu les respostes*, so the user only gets the platform's usual notifications.
+
+| Connecta status | Typical platform status |
+|---|---|
+| `open` | open / new |
+| `in_progress` | in progress |
+| `waiting` | waiting for the user (`waiting_user`, `waiting`) |
+| `resolved` | resolved |
+| `closed` | closed |
+
+Old tickets opened before the integration have no `connecta_ticket_id`: send them on their next message (create the ticket in Connecta with the whole conversation as the first message), or leave them to be closed in the old admin panel.
+
+### B. Read from Connecta (platform without a support module)
+
+A new platform can skip its own tables: its backend reads and writes the tickets in Connecta (`GET /api/v1/support/tickets?external_user_id=…`, `GET …/{id}`, `POST …/messages`, `POST …/close`, `POST …/read`) and its frontend shows them with the platform's own design. Connecta's emails to the user can stay on, or be turned off if the platform notifies by itself with the webhook.
+
+### Connecta's emails to the user
+
+Connecta can email the user an acknowledgement and every reply of the team, with a button to the conversation (the platform's ticket page if set on the connection, else Connecta's public page). Both are **on by default** and are set per project in **Suport › Configuració**. For mode A turn both **off**: the user must keep receiving only what the platform sent before.
 
 ## Quick start
 
@@ -51,13 +95,14 @@ It appears at once in **Suport** in Connecta, and the team gets a notice.
 
 ## Rules
 
+- **Do not modify the user's side.** No change in the app, the user panels, their copy, flows, URLs, notifications or the API the frontend and mobile apps call. Only backend code and the admin panel change (see [the golden rule](#the-golden-rule-users-see-no-change)).
 - **Server side only.** The key gives access to every ticket of the project. Never put it in a browser, a mobile app bundle or a public repository. The platform's frontend talks to the platform's backend, and the backend calls Connecta.
 - **Always scope by the logged-in user.** When the platform lists or opens tickets for a user, pass that user's `external_user_id` (or `email`) taken from the session, never from the request. With `?external_user_id=` (or `?email=`) on a single ticket, Connecta answers 404 if the ticket is not that person's; use it on every call made for a user.
 - **Send the user's id.** `external_user_id` is the platform's own id of the user (as a string). It keeps the tickets linked if the user changes their email.
 - **Minimal context.** `context` is for what helps the team answer (plan, app version, device, page, organisation id). Never passwords, tokens, payment data, health data or anything the team does not need.
 - **No transactional mail through here.** Tickets are for requests from people. Do not open tickets for system alerts or errors.
 - **Deleting an account deletes its tickets.** Call `POST /api/v1/support/forget` when a user deletes their account or asks to be forgotten.
-- **Do not block the user.** If Connecta does not answer, tell the user the request could not be sent and keep the text so they can retry, or queue it and retry with backoff (see [Reliability](#reliability)).
+- **Do not block the user.** The platform saves the request as it always did; forwarding to Connecta happens after, in a job with retries (see [Reliability](#reliability)). A failure of Connecta is never shown to the user.
 
 ## Ticket model
 
@@ -172,13 +217,14 @@ If the connection has a webhook URL, Connecta POSTs JSON to it:
 
 | `event` | When |
 |---|---|
-| `ticket.replied` | The team replied. `message` holds `author`, `author_name`, `body` and `created_at`. |
+| `ticket.replied` | The team replied. `message` holds `id` (use it to ignore duplicates), `author`, `author_name`, `body`, `created_at` and `attachments` (download them with `GET /api/v1/support/tickets/{id}/attachments/{attachment_id}`). |
 | `ticket.status_changed` | The team changed the status (resolved, closed…). `previous_status` holds the old one. |
 
 ```json
 {"event": "ticket.replied", "sent_at": "2026-12-27T10:15:02Z",
  "ticket": {"id": "6f1c…", "reference": "S-00012", "status": "waiting", "external_user_id": "123", "email": "anna@example.com", "unread": true, "…": "…"},
- "message": {"author": "agent", "author_name": "Marta", "body": "Hi Anna, …", "created_at": "2026-12-27T10:15:00Z"}}
+ "message": {"id": 4812, "author": "agent", "author_name": "Marta", "body": "Hi Anna, …", "created_at": "2026-12-27T10:15:00Z",
+             "attachments": [{"id": "9b0e…", "name": "steps.pdf", "mime": "application/pdf", "bytes": 48213}]}}
 ```
 
 Headers: `X-Connecta-Event`, `X-Connecta-Delivery` (id, the same on retries), `X-Connecta-Timestamp` (Unix seconds) and `X-Connecta-Signature: sha256=<hex>`, the HMAC-SHA256 of `<timestamp>.<raw body>` with the signing secret. Verify it with a constant-time comparison and reject timestamps older than 5 minutes. Answer any `2xx` quickly (within 10 s) and do the work afterwards; any other answer is retried after 1, 5, 30, 120 and 720 minutes. Deliveries can repeat: use `X-Connecta-Delivery` to ignore duplicates.
@@ -187,30 +233,26 @@ Internal notes never produce a webhook. Replies of the user (made through your p
 
 ## What to build in the platform
 
-1. **A "Help" or "Support" page** with a form: subject, message, category (from `GET /api/v1/support/categories`, cache it for an hour), optional attachments. The email, name, user id, language and context come from the session, not from fields the user fills in. For visitors without an account, ask for name and email.
-2. **"My requests"**: the list of the user's tickets with reference, subject, status and a dot when `unread`, and a badge with the total `unread` on the help menu.
-3. **The ticket page**: the messages in order (the user's and the team's, with the agent's name), attachments, a reply box and a "Close" button. On open, call `/read`.
-4. **Notifications** (optional, with the webhook): when `ticket.replied` arrives, tell the user (push, in-app notice). If the platform does this, the project can turn off the replies by email in **Suport › Configuració**.
-5. **Account deletion**: call `/forget` with the user's id and email.
-6. Set **Pàgina del tiquet a la plataforma** on the connection to the ticket page (`{id}` is replaced by the ticket's id), so the button in Connecta's emails takes the user into the platform instead of Connecta's public page.
+Only on the backend and the admin panel:
 
-Status names for users, ready to translate: `open` "Received", `in_progress` "In progress", `waiting` "Waiting for your reply", `resolved` "Resolved", `closed` "Closed".
+1. **Configuration**: `CONNECTA_URL`, `CONNECTA_API_KEY` and, for the webhook, `CONNECTA_WEBHOOK_SECRET`, as server secrets (in the platform's settings or environment). Optionally a switch to turn the forwarding off.
+2. **Forwarding** (mode A): after the existing code saves a ticket or a user message, queue a job that sends it to Connecta (create or `/messages`) and stores `connecta_ticket_id`. Same text, attachments and user data the platform already has; the request the user made answers exactly as before.
+3. **Webhook endpoint** (mode A), for example `POST /webhooks/connecta`: verify the signature, then write the team's reply or status into the platform's own tables and call the platform's existing notification code, so the user sees it where and how they always did.
+4. **Admin panel**: replace the agent inbox with a link to Connecta's **Suport** (or keep it read-only). Nothing else of the admin panel changes.
+5. **Account deletion**: next to the platform's own deletion, call `POST /api/v1/support/forget`.
+6. **Tests** for the forwarding (Connecta stubbed) and the webhook (valid and invalid signatures, duplicates, unknown ticket), and a check that the user-facing endpoints return the same as before.
+
+For mode B, the platform's backend additionally serves its own user screens from the Connecta endpoints, in the platform's design.
 
 ### Replacing an existing support module
 
-Many platforms already have tickets of their own (for example a `support_tickets` table, an admin inbox and mail-to-ticket). To move to Connecta:
-
-- Keep the user-facing screens, but make them read and write through the endpoints above instead of the platform's tables.
-- Remove the platform's agent inbox: agents answer in Connecta. Keep the admin's access to other tools (users, billing…) as it was.
-- Map the old fields: requester → `email`, `name`, `external_user_id`; category slug → `category` (create the same keys in **Suport › Configuració › Categories**); urgent/priority → `priority`; plan, organisation, app version → `context`.
-- Old tickets: there is no import endpoint. Leave the old ones readable (read-only) in the platform until they are closed, and send new ones to Connecta.
-- If the platform turned incoming emails into tickets, point that mailbox's forwarding to the team's address or keep the importer and call `POST /api/v1/support/tickets` for each email.
+That is mode A. Map the old fields like this: requester → `email`, `name`, `external_user_id`; category slug → `category` (create the same keys in **Suport › Configuració › Categories**); urgent/priority → `priority`; plan, organisation, app version → `context`. If the platform turned incoming emails into tickets (mail-to-ticket), keep the importer as it is: the imported ticket is forwarded like any other, and the platform keeps answering those requesters by email from its own mailbox when the webhook arrives.
 
 ## Reliability
 
 - Timeouts of 10 seconds; one quick retry on network errors or `5xx`.
 - Creating a ticket is not idempotent: if a call times out, check the user's latest tickets before creating it again, or queue the request and retry from a job.
-- Never let a failure of Connecta break the platform's page. Catch it, show a friendly message and log it.
+- Never let a failure of Connecta break or change the platform's page. Catch it, log it and retry from the job; the user keeps seeing their request, saved by the platform.
 - Webhooks can arrive late, more than once or out of order: always re-read the ticket (`GET …/{id}`) if the order matters.
 
 ## Code
@@ -348,15 +390,13 @@ Next.js route handlers: `await req.text()` gives the raw body for the signature.
 
 ## Checklist for a finished integration
 
-- [ ] The key has the **Suport** permission (`GET /api/v1/ping` lists `support`) and lives only on the server (`CONNECTA_API_KEY`, `CONNECTA_URL`).
-- [ ] The help form creates tickets with `email`, `name`, `external_user_id`, `language` and a small `context` taken from the session.
-- [ ] Categories come from `GET /api/v1/support/categories`; the same keys exist in **Suport › Configuració**.
-- [ ] "My requests" lists only the logged-in user's tickets (`?external_user_id=` from the session) and shows the `unread` badge.
-- [ ] The ticket page passes `?external_user_id=` on every call, shows the bodies as escaped plain text, lets the user reply, attach files and close, and calls `/read` on open.
-- [ ] Attachments are downloaded through the platform's backend, never with the key in the browser.
-- [ ] If there is a webhook: signature and timestamp verified on the raw body, duplicates ignored, `2xx` answered quickly, the user notified.
-- [ ] **Pàgina del tiquet a la plataforma** is set if the platform has a ticket page; email replies turned off in Connecta if the platform notifies users itself.
-- [ ] Deleting an account calls `POST /api/v1/support/forget`.
-- [ ] A failure of Connecta shows a friendly message and never breaks the page; the user's text is not lost.
-- [ ] The old support module (if any) no longer receives new tickets, and its agent inbox is gone.
-- [ ] A test ticket created from the platform appears in Connecta's **Suport**, a reply from Connecta reaches the platform (and the email, if on), and the user's reply reappears in Connecta.
+- [ ] **No user-facing change**: the app, the user panels, their copy, flows, URLs, notifications and the API used by the frontend and the mobile apps are exactly as before (no app build needed).
+- [ ] The key has the **Suport** permission (`GET /api/v1/ping` lists `support`) and lives only on the server (`CONNECTA_API_KEY`, `CONNECTA_URL`, `CONNECTA_WEBHOOK_SECRET`).
+- [ ] Every new ticket and every new user message is forwarded to Connecta from the backend, in a job with retries, after the platform's own save; `connecta_ticket_id` is stored.
+- [ ] A failure of Connecta never fails or slows the user's request.
+- [ ] The webhook verifies signature and timestamp on the raw body, ignores duplicate `message.id`s, writes the reply and status into the platform's own tables and fires the platform's existing notifications.
+- [ ] Categories sent are keys that exist in **Suport › Configuració**.
+- [ ] In Connecta, *Confirma la recepció* and *Envia per correu les respostes* are off for this project (mode A).
+- [ ] The admin panel's agent inbox is gone or read-only, with a link to Connecta; the rest of the admin panel is unchanged.
+- [ ] Deleting an account also calls `POST /api/v1/support/forget`.
+- [ ] End to end: a request sent from the app as usual appears in Connecta's **Suport**; a reply from Connecta reaches the user in the app exactly like an old admin reply did; the user's answer reappears in Connecta.

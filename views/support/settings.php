@@ -15,7 +15,7 @@ foreach ($s['categories'] as $k => $v) {
     <label class="field"><span>Remitent</span><select class="input" name="sender_id"><option value="">— El remitent per defecte del projecte —</option><?php foreach ($senders as $sd): ?><option value="<?= (int) $sd['id'] ?>" <?= (int) $s['sender_id'] === (int) $sd['id'] ? 'selected' : '' ?>><?= e($sd['name'] ? $sd['name'] . ' <' . $sd['email'] . '>' : $sd['email']) ?></option><?php endforeach; ?></select>
         <small>Els correus surten per Mailjet amb aquest remitent (i la seva adreça de resposta, si en té).</small></label>
     <input type="hidden" name="ack" value="0"><label class="check"><input type="checkbox" name="ack" value="1" <?= $s['ack'] ? 'checked' : '' ?>> <span>Confirma la recepció de cada tiquet nou</span></label>
-    <input type="hidden" name="email_replies" value="0"><label class="check"><input type="checkbox" name="email_replies" value="1" <?= $s['email_replies'] ? 'checked' : '' ?>> <span>Envia per correu les respostes de l'equip <small class="muted">(desmarca-ho si la plataforma ja avisa la persona amb el webhook)</small></span></label>
+    <input type="hidden" name="email_replies" value="0"><label class="check"><input type="checkbox" name="email_replies" value="1" <?= $s['email_replies'] ? 'checked' : '' ?>> <span>Envia per correu les respostes de l'equip <small class="muted">(desmarca-ho, i també la confirmació, si la plataforma ja té suport propi i avisa l'usuari ella mateixa: l'usuari no ha de notar cap canvi)</small></span></label>
     <label class="field"><span>Signatura</span><textarea class="input" name="signature" rows="2" maxlength="500" placeholder="Equip de suport de <?= e($project['name']) ?>"><?= e($s['signature']) ?></textarea></label>
 
     <h2>Equip</h2>

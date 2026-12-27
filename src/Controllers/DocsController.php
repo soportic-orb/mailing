@@ -74,7 +74,7 @@ final class DocsController
             . "Other platforms push contacts, events and support tickets to it through a small REST API, with one API key per platform.\n\n"
             . "## Docs\n\n"
             . '- [Mailing integration guide](' . url('integration.md') . "): how a platform integrates with the mailing: API key, contacts, lists, events for automations, consent rules, embedded signup forms, reliability, code in PHP, Python and TypeScript, and a checklist. Read it whole before writing integration code.\n"
-            . '- [Support integration guide](' . url('integration/support.md') . "): how a platform sends its users' support tickets to the unified inbox, shows the conversation and the team's answers in its own interface, receives webhooks, and handles attachments and deletion, with code in PHP, Python and TypeScript and a checklist.\n";
+            . '- [Support integration guide](' . url('integration/support.md') . "): how a platform forwards its users' support tickets to the unified inbox and delivers the team's answers back through its own tables and notifications (webhooks), with code in PHP, Python and TypeScript and a checklist. The integration only touches the platform's backend and admin panel: the app and the user panels must not change.\n";
         exit;
     }
 }

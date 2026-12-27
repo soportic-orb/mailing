@@ -60,8 +60,18 @@ sola safata: **Suport** (`/suport`).
 
 ## Migrar el suport propi d'una plataforma
 
-Torns (FastAPI) i Electia (PHP) tenen helpdesk propi. Per passar-los a Connecta
-cal, a cada plataforma: una clau amb permís de Suport, substituir les crides a
-les taules pròpies per l'API (la guia ho explica pas a pas, amb la
-correspondència de camps) i retirar-ne la safata d'agents. Les categories de
-cada plataforma es poden crear amb les mateixes claus a la configuració.
+**Regla d'or: l'entorn de l'usuari no canvia.** L'app i els panells d'usuari de
+cada plataforma (pantalles, textos, fluxos, avisos, correus i l'API que fan
+servir) queden exactament igual; les apps mòbils no necessiten cap compilació
+nova. La integració només toca el servidor (backend) i el panell
+d'administració de la plataforma.
+
+Torns (FastAPI) i Electia (PHP) tenen helpdesk propi. Es connecten en mode
+**mirall**: conserven les seves taules; cada tiquet i missatge nou de l'usuari
+s'envia també a Connecta (en una tasca en segon pla, amb reintents), i les
+respostes de l'equip tornen pel webhook i s'escriuen a les taules pròpies amb
+els mateixos avisos de sempre. Només desapareix (o queda de només lectura) la
+safata d'agents del seu panell d'administració. En aquests projectes cal
+desactivar a *Suport › Configuració* l'acusament de recepció i les respostes
+per correu de Connecta, perquè l'usuari només rebi el que ja rebia. Les
+categories es poden crear amb les mateixes claus. Pas a pas: la guia pública.

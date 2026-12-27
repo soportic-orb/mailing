@@ -210,8 +210,8 @@ final class Support
         $files = self::checkFiles($files);
         $now = now_utc();
         $status = $status !== null && isset(self::STATUSES[$status]) ? $status : null;
-        DB::transaction(static function () use ($ticket, $user, $body, $internal, $status, $files, $now): void {
-            self::addMessage((int) $ticket['id'], (string) $ticket['uuid'], 'agent', (int) $user['id'], (string) $user['name'], $body, $internal, 'web', $files, $now);
+        $mid = DB::transaction(static function () use ($ticket, $user, $body, $internal, $status, $files, $now): int {
+            $mid = self::addMessage((int) $ticket['id'], (string) $ticket['uuid'], 'agent', (int) $user['id'], (string) $user['name'], $body, $internal, 'web', $files, $now);
             $set = ['updated_at' => $now, 'agent_read_at' => $now];
             if (!$internal) {
                 // Read marks have one-second precision: a new reply clears the other side's mark.
@@ -226,13 +226,18 @@ final class Support
                 $set['assigned_user_id'] = (int) $user['id'];
             }
             DB::update('support_tickets', $set, 'id = ?', [$ticket['id']]);
+            return $mid;
         });
         $after = self::find((int) $ticket['id']);
         if (!$internal) {
             if (self::settings((int) $ticket['project_id'])['email_replies']) {
                 self::mailRequester($after, 'reply', $body);
             }
-            self::queue($after, 'ticket.replied', ['message' => ['author' => 'agent', 'author_name' => (string) $user['name'], 'body' => $body, 'created_at' => $now]]);
+            // The platform may mirror the reply in its own tables: id for duplicates, attachments to download.
+            $att = array_map(static fn (array $f): array => ['id' => $f['uuid'], 'name' => $f['name'], 'mime' => $f['mime'], 'bytes' => (int) $f['bytes']],
+                DB::all('SELECT uuid, name, mime, bytes FROM support_attachments WHERE message_id = ? ORDER BY id', [$mid]));
+            self::queue($after, 'ticket.replied', ['message' => ['id' => $mid, 'author' => 'agent', 'author_name' => (string) $user['name'], 'body' => $body,
+                'created_at' => self::iso($now), 'attachments' => $att]]);
         } elseif ($after['status'] !== $ticket['status']) {
             self::queue($after, 'ticket.status_changed', ['previous_status' => $ticket['status']]);
         }

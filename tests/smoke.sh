@@ -348,6 +348,8 @@ H=storage/logs/hook-ok.json
 expect "webhook: esdeveniment" "$(php -r '$h = json_decode(file_get_contents($argv[1]), true); echo $h["event"];' $H)" "ticket.replied"
 expect "webhook: signatura vàlida" "$(php -r '$h = json_decode(file_get_contents($argv[1]), true); echo hash_equals("sha256=" . hash_hmac("sha256", $h["ts"] . "." . $h["body"], $argv[2]), $h["sig"]) ? "ok" : "ko";' $H $WHSEC)" "ok"
 php -r '$h = json_decode(file_get_contents($argv[1]), true); exit(str_contains($h["body"], "revisar el PDF") ? 1 : 0);' $H && ok "webhook sense notes internes" || bad "webhook amb nota interna"
+expect "webhook: id del missatge i adjunts (per al mode mirall)" "$(php -r '$h = json_decode(file_get_contents($argv[1]), true); $m = json_decode($h["body"], true)["message"]; echo is_int($m["id"] ?? null) && is_array($m["attachments"] ?? null) ? "ok" : "ko";' $H)" "ok"
+grep -q "the-golden-rule-users-see-no-change" docs/integration-support.md && ok "la guia de suport diu que l'entorn de l'usuari no canvia" || bad "regla d'or a la guia"
 curl -s -X POST -H "Authorization: Bearer $SK" $B/api/v1/support/tickets/$TK/read >/dev/null
 curl -s -H "Authorization: Bearer $SK" "$B/api/v1/support/tickets?email=marta@exemple.cat" | grep -q '"unread":0' && ok "API: marcat com a llegit" || bad "API read"
 R=$(curl -s -w "\n%{http_code}" -X POST -H "Authorization: Bearer $SK" -H "Content-Type: application/json" $B/api/v1/support/tickets/$TK/messages -d '{"message":"Gràcies, ara funciona"}')
