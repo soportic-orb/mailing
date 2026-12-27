@@ -47,6 +47,19 @@ $api = url('api/v1/contacts');
         <p class="small muted">Ha de tornar una llista d'objectes amb <code>email</code> (i opcionalment <code>first_name</code>, <code>last_name</code>, <code>language</code>, <code>external_id</code>, <code>fields</code>{…} o altres claus).</p>
     <?php endif; ?>
 
+    <?php if ($type === 'api'): $scopes = $c ? \Mailing\Services\Support::scopes($c) : (input('suport') ? ['support'] : ['contacts']); ?>
+        <h2 style="margin-top:8px">Què pot fer aquesta clau</h2>
+        <input type="hidden" name="scopes_sent" value="1">
+        <label class="check"><input type="checkbox" name="scopes[]" value="contacts" <?= in_array('contacts', $scopes, true) ? 'checked' : '' ?>> <span><b>Contactes</b> · altes, baixes i esdeveniments del Mailing (<code>/api/v1/contacts</code>, <code>/api/v1/events</code>)</span></label>
+        <label class="check"><input type="checkbox" name="scopes[]" value="support" data-toggle="#support-fields" <?= in_array('support', $scopes, true) ? 'checked' : '' ?>> <span><b>Suport</b> · tiquets de les persones de la plataforma a la safata de <a href="/suport">Suport</a> (<code>/api/v1/support/…</code>)</span></label>
+        <div id="support-fields" class="sub-box"<?= in_array('support', $scopes, true) ? '' : ' hidden' ?>>
+            <label class="field"><span>Webhook de la plataforma (opcional)</span><input class="input" name="webhook_url" type="url" maxlength="255" value="<?= e($c['webhook_url'] ?? '') ?>" placeholder="https://plataforma.exemple.com/webhooks/connecta">
+                <small>Rep un <code>POST</code> signat quan l'equip respon o canvia l'estat d'un tiquet, perquè la plataforma avisi la persona a la seva app.</small></label>
+            <label class="field"><span>Pàgina del tiquet a la plataforma (opcional)</span><input class="input" name="ticket_url" type="url" maxlength="255" value="<?= e($c['ticket_url'] ?? '') ?>" placeholder="https://plataforma.exemple.com/suport/{id}">
+                <small>On porta el botó dels correus a la persona. <code>{id}</code> és l'identificador del tiquet i <code>{reference}</code>, la referència (S-00012). En blanc, la pàgina pública d'aquesta plataforma.</small></label>
+        </div>
+    <?php endif; ?>
+
     <?php if ($type !== 'api'): ?>
         <div class="row">
             <label class="field"><span>Freqüència</span><select class="input" name="interval"><?php foreach ([60 => 'Cada hora', 180 => 'Cada 3 hores', 360 => 'Cada 6 hores', 720 => 'Cada 12 hores', 1440 => 'Un cop al dia', 10080 => 'Un cop a la setmana'] as $k => $v): ?><option value="<?= $k ?>" <?= (int) ($c['interval_minutes'] ?? 360) === $k ? 'selected' : '' ?>><?= e($v) ?></option><?php endforeach; ?></select></label>
@@ -77,6 +90,13 @@ $api = url('api/v1/contacts');
         <p><b>Baixa</b> (no rebrà més correus): <code>POST <?= e(url('api/v1/contacts/unsubscribe')) ?></code> amb <code>{"email":"…"}</code></p>
         <p><b>Treure de la llista</b>: <code>POST <?= e(url('api/v1/contacts/remove')) ?></code> amb <code>{"email":"…"}</code></p>
         <p>Comprovar la clau: <code>GET <?= e(url('api/v1/ping')) ?></code>. Resposta JSON amb el resultat de cada contacte.</p>
+        <?php if ($c && in_array('support', \Mailing\Services\Support::scopes($c), true)): ?>
+        <p><b>Suport</b>: <code>POST <?= e(url('api/v1/support/tickets')) ?></code> amb <code>{"email":"…","name":"…","subject":"…","message":"…"}</code>. Guia: <a href="<?= e(url('integration/support')) ?>" target="_blank" rel="noopener"><?= e(url('integration/support')) ?></a></p>
+        <?php if (!empty($c['webhook_url'])): ?>
+        <p>Secret de signatura del webhook (capçalera <code>X-Connecta-Signature</code>):<br><code id="whsec"><?= e(\Mailing\Core\Crypto::decrypt($c['webhook_secret']) ?? '') ?></code> <button class="btn sm secondary" type="button" data-copy="whsec">Copia</button></p>
+        <form method="post" action="/sincronitzacio/<?= (int) $c['id'] ?>/webhook-secret" data-confirm="Generar un secret nou? La plataforma haurà de fer servir el nou."><?= csrf_field() ?><button class="btn sm secondary">Secret nou</button></form>
+        <?php endif; ?>
+        <?php endif; ?>
         <p style="margin-bottom:0"><b>Guia d'integració</b> per a qui programa la plataforma o per donar a un agent d'IA (Claude Code, ChatGPT…): <a href="<?= e(url('integration')) ?>" target="_blank" rel="noopener"><?= e(url('integration')) ?></a></p>
     </div></div>
 <?php endif; ?>

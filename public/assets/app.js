@@ -90,6 +90,19 @@
         var text = el ? (el.value || el.textContent) : b.dataset.copy;
         navigator.clipboard.writeText(text.trim()).then(function () { mlToast('Copiat.'); });
     });
+    // Support reply box: «Nota interna» changes how it looks.
+    document.addEventListener('change', function (e) {
+        var f = e.target.closest('[data-reply]'); if (!f || e.target.name !== 'internal') return;
+        var on = e.target.value === '1' && e.target.checked;
+        f.classList.toggle('is-internal', on);
+        var n = f.querySelector('[data-internal-note]'); if (n) n.hidden = !on;
+        var b = f.querySelector('button[type=submit]'); if (b) b.textContent = on ? 'Desa la nota' : 'Envia';
+    });
+    // A checkbox that shows a block (data-toggle="#id").
+    document.addEventListener('change', function (e) {
+        var t = e.target.closest('[data-toggle]'); if (!t) return;
+        var box = document.querySelector(t.dataset.toggle); if (box) box.hidden = !t.checked;
+    });
     var fl = document.getElementById('flash-msg');
     if (fl) mlToast(fl.dataset.text, fl.dataset.type === 'err');
 

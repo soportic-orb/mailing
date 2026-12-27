@@ -1,13 +1,17 @@
 <?php
 /** @var array{html: string, toc: array<int, array{id: string, text: string}>} $doc */
-$md = url('integration.md');
+$md = url($mdPath ?? 'integration.md');
+$home = url($htmlPath ?? 'integration');
+$pageTitle = $pageTitle ?? 'Mailing integration guide';
+$pageDesc = $pageDesc ?? 'How a platform integrates with Soportic Connecta (mailing): API key, contacts, lists, events for automations, consent rules, embedded signup forms and code. Written for developers and AI coding agents.';
+$other = ($htmlPath ?? 'integration') === 'integration' ? ['integration/support', 'Support integration guide →'] : ['integration', 'Mailing integration guide →'];
 ?><!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mailing integration guide</title>
-<meta name="description" content="How a platform integrates with Soportic Mailing: API key, contacts, lists, events for automations, consent rules, embedded signup forms and code. Written for developers and AI coding agents.">
+<title><?= e($pageTitle) ?></title>
+<meta name="description" content="<?= e($pageDesc) ?>">
 <link rel="alternate" type="text/markdown" href="<?= e($md) ?>" title="Markdown version for AI agents">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <style>
@@ -26,6 +30,7 @@ nav .brand img { width: 28px; height: 28px; }
 nav ol { list-style: none; margin: 0; padding: 0; }
 nav li a { display: block; padding: 5px 10px; border-radius: 8px; color: var(--muted); text-decoration: none; }
 nav li a:hover { background: var(--surface); color: var(--text); }
+nav .other { margin: 16px 0 0; padding: 0 10px; font-weight: 600; }
 main { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 32px 40px; min-width: 0; }
 .agent { background: var(--note); border-radius: 10px; padding: 12px 16px; font-size: 14px; margin-bottom: 24px; }
 h1 { font-size: 32px; line-height: 1.2; margin: 0 0 12px; }
@@ -57,13 +62,14 @@ footer { margin-top: 40px; font-size: 13px; color: var(--muted); }
 <body>
 <div class="wrap">
 <nav aria-label="Contents">
-  <a class="brand" href="<?= e(url('integration')) ?>"><img src="/icons/icon-192.png" alt="">Soportic Mailing</a>
+  <a class="brand" href="<?= e($home) ?>"><img src="/icons/icon-192.png" alt="">Soportic Connecta</a>
   <ol><?php foreach ($doc['toc'] as $t): ?><li><a href="#<?= e($t['id']) ?>"><?= e($t['text']) ?></a></li><?php endforeach; ?></ol>
+  <p class="other"><a href="<?= e(url($other[0])) ?>"><?= e($other[1]) ?></a></p>
 </nav>
 <main>
   <p class="agent"><strong>AI agents:</strong> the same guide as plain Markdown is at <a href="<?= e($md) ?>"><?= e($md) ?></a>. Fetch that one and read it whole before writing integration code.</p>
   <?= $doc['html'] ?>
-  <footer>Soportic Mailing · This guide follows the API of the installed version (<?= e(trim((string) @file_get_contents(BASE_PATH . '/version.txt'))) ?>).</footer>
+  <footer>Soportic Connecta · This guide follows the API of the installed version (<?= e(trim((string) @file_get_contents(BASE_PATH . '/version.txt'))) ?>).</footer>
 </main>
 </div>
 <script>

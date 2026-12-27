@@ -9,6 +9,7 @@ use Mailing\Core\Settings;
 use Mailing\Services\Automations;
 use Mailing\Services\Contacts;
 use Mailing\Services\Cron;
+use Mailing\Services\Support;
 use Mailing\Services\Sync;
 use Mailing\Services\Webhooks;
 
@@ -45,27 +46,31 @@ final class ApiController
         json_response(['ok' => true, 'processed' => $n]);
     }
 
-    private function connector(): array
+    /** The API connection of the request's key; $scope = what the key must be allowed to do ("" = anything). */
+    public static function connector(string $scope = 'contacts'): array
     {
         $auth = (string) ($_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
         $token = preg_match('/^Bearer\s+(\S+)$/i', $auth, $m) ? $m[1] : (string) ($_SERVER['HTTP_X_API_KEY'] ?? '');
         $c = $token !== '' ? Sync::byToken($token) : null;
         if (!$c) {
-            json_response(['ok' => false, 'message' => 'Clau d\'API no vàlida.'], 401);
+            json_response(['ok' => false, 'error' => 'unauthorized', 'message' => 'Clau d\'API no vàlida.'], 401);
+        }
+        if ($scope !== '' && !in_array($scope, Support::scopes($c), true)) {
+            json_response(['ok' => false, 'error' => 'forbidden_scope', 'message' => 'Aquesta clau no té permís per a «' . $scope . '». Activa-ho a Sincronització › la connexió.'], 403);
         }
         return $c;
     }
 
     public function ping(): never
     {
-        $c = $this->connector();
+        $c = self::connector('');
         $p = DB::one('SELECT name FROM projects WHERE id = ?', [$c['project_id']]);
-        json_response(['ok' => true, 'project' => $p['name'] ?? null, 'connector' => $c['name']]);
+        json_response(['ok' => true, 'project' => $p['name'] ?? null, 'connector' => $c['name'], 'scopes' => Support::scopes($c)]);
     }
 
     public function contacts(): never
     {
-        $c = $this->connector();
+        $c = self::connector();
         $body = $this->body();
         $items = isset($body['contacts']) && is_array($body['contacts']) ? $body['contacts'] : (isset($body['email']) ? [$body] : []);
         if (!$items || count($items) > 1000) {
@@ -103,7 +108,7 @@ final class ApiController
      */
     public function event(): never
     {
-        $c = $this->connector();
+        $c = self::connector();
         $body = $this->body();
         $event = strtolower(trim((string) ($body['event'] ?? '')));
         if (!preg_match('/^[a-z0-9_.:-]{1,60}$/', $event)) {
@@ -203,7 +208,7 @@ final class ApiController
 
     public function unsubscribe(): never
     {
-        $c = $this->connector();
+        $c = self::connector();
         $ct = $this->find($c);
         if (!$ct) {
             json_response(['ok' => false, 'message' => 'Contacte no trobat.'], 404);
@@ -214,7 +219,7 @@ final class ApiController
 
     public function remove(): never
     {
-        $c = $this->connector();
+        $c = self::connector();
         $ct = $this->find($c);
         if (!$ct || !$c['list_id']) {
             json_response(['ok' => false, 'message' => $ct ? 'Aquesta connexió no té llista.' : 'Contacte no trobat.'], 404);

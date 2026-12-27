@@ -30,6 +30,11 @@ final class Cron
             $out['sync'] = Sync::runDue();
             self::cleanup();
             Forms::cleanup();
+            $out['support'] = Support::flushOutbox();
+            if (Settings::get('support_sweep_at') < gmdate('Y-m-d H', time())) {
+                Settings::set('support_sweep_at', gmdate('Y-m-d H', time()));
+                $out['support'] += Support::sweep();
+            }
             Notify::watch($via);
             $out['push'] = Notify::flush();
         } catch (\Throwable $e) {

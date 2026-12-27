@@ -21,6 +21,7 @@ final class Notify
         'campaign_started' => ['Comença l\'enviament programat', 'Només de les campanyes que has programat tu', false],
         'bounces' => ['Rebots o queixes alts', 'Rebots per sobre del 3 % o queixes de brossa per sobre del 0,1 %', true],
         'automation' => ['Automatitzacions retingudes', 'Algú s\'espera en un pas incomplet o un correu del flux falla', true],
+        'support' => ['Suport', 'Tiquets nous i respostes de les plataformes connectades (els assignats a tu, o tots si no tenen ningú)', true],
         'sync' => ['Sincronització fallida', 'Una connexió MySQL o JSON dona error', false],
         'system' => ['Sistema', 'El cron no s\'executa o hi ha una actualització disponible (administradors)', true],
     ];

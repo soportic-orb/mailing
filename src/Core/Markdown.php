@@ -115,7 +115,9 @@ final class Markdown
     /** @return string[] */
     private static function cells(string $row): array
     {
-        return array_map('trim', explode('|', trim(trim($row), '|')));
+        // "\|" is a literal pipe inside a cell (GitHub flavour).
+        $cells = preg_split('/(?<!\\\\)\|/', trim(trim($row), '|')) ?: [];
+        return array_map(static fn (string $c): string => trim(str_replace('\\|', '|', $c)), $cells);
     }
 
     public static function slug(string $text): string

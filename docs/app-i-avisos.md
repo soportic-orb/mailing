@@ -35,6 +35,7 @@
 | `campaign_started` | Una campanya programada comença a enviar-se | no |
 | `bounces` | Primeres 24 h, a partir de 20 enviats: rebots > 3 % o queixes > 0,1 % | sí |
 | `automation` | Algú queda retingut en un pas incomplet, o un correu del flux falla (com a molt un cada 12 h per automatització) | sí |
+| `support` | Tiquet nou d'una plataforma (editors del projecte) o resposta de la persona (qui el té assignat; si ningú, els editors) | sí |
 | `sync` | Una connexió MySQL/JSON dona error (un cada 12 h) | no |
 | `system` | Cron aturat més de 30 min (detectat en obrir la plataforma) o actualització OTA disponible (comprovació diària) | sí |
 
@@ -58,6 +59,9 @@
 | < 700 px (telèfon) | Capçalera d'una línia (logotip, projecte, campaneta) i barra inferior: Inici, Campanyes, Automatitzacions, Contactes i «Més» |
 | 700–1.099 px (tauleta) | Barra lateral d'icones: Inici, Campanyes, Automatitzacions, Calendari, Contactes, Llistes i «Més» |
 | ≥ 1.100 px (ordinador) | El menú superior de sempre |
+
+«Suport» surt al menú superior, a la barra lateral i al full «Més» (grup
+Atenció), amb el nombre de tiquets que esperen l'equip.
 
 «Més» obre un full (`#nav-sheet`) amb les seccions agrupades (Enviar, Audiència,
 Administració), el perfil i el botó de tancar la sessió. Al telèfon i a la

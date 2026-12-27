@@ -1,6 +1,8 @@
-# Mailing — working notes for AI assistants
+# Connecta (formerly Mailing) — working notes for AI assistants
 
-Mass-mailing platform for Soportic's projects (mailing.soportic.es, CloudPanel).
+Mass-mailing and unified support platform for Soportic's projects
+(connecta.soportic.es, formerly mailing.soportic.es; CloudPanel). The code
+namespace stays `Mailing\`.
 Plain PHP 8.1+ and MySQL, **no Composer or Node dependencies** (shared hosting,
 OTA copies files only). UI in Catalan; code and commits in English.
 
@@ -32,6 +34,14 @@ OTA copies files only). UI in Catalan; code and commits in English.
 - PWA, push notices and the adaptive menus: `docs/app-i-avisos.md`. Notices go
   through `Notify` (never push from a request that sends email); Web Push is
   done with OpenSSL in `WebPush` (no libraries).
+
+- Support (`src/Services/Support.php`, `SupportController`, `SupportApiController`,
+  `SupportPublicController`; see `docs/suport.md`): tickets from every connected
+  platform in one inbox (`/suport`), scoped by the user's projects
+  (`Auth::projectIds()`). Platforms use API connectors with the `support` scope
+  (`connectors.scopes`); internal notes never reach the requester, the API or
+  webhooks. `docs/integration-support.md` is its public guide
+  (`/integration/support`, `/integration/support.md`): update it with the API.
 
 - `docs/integration.md` is the public integration guide for other platforms and
   their AI agents, served at `/integration` (HTML), `/integration.md` and

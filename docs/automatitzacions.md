@@ -41,7 +41,7 @@ s'envien. Els camps nous es creen automàticament i es poden fer servir als
 correus amb `{{camp:clau}}`.
 
 ```bash
-curl -X POST https://mailing.soportic.es/api/v1/events \
+curl -X POST https://connecta.soportic.es/api/v1/events \
   -H "Authorization: Bearer mlg_…" \
   -H "Content-Type: application/json" \
   -d '{"event": "registre", "email": "anna@exemple.cat", "first_name": "Anna", "language": "ca", "fields": {"pla": "Pro"}}'
@@ -70,7 +70,7 @@ Exemple en PHP (per a la plataforma que avisa):
 ```php
 function mailing_event(string $event, array $contact): void
 {
-    $ch = curl_init('https://mailing.soportic.es/api/v1/events');
+    $ch = curl_init('https://connecta.soportic.es/api/v1/events');
     curl_setopt_array($ch, [
         CURLOPT_POST => true,
         CURLOPT_RETURNTRANSFER => true,
@@ -92,7 +92,7 @@ import httpx, os
 async def mailing_event(event: str, contact: dict) -> None:
     try:
         async with httpx.AsyncClient(timeout=5) as c:
-            await c.post("https://mailing.soportic.es/api/v1/events",
+            await c.post("https://connecta.soportic.es/api/v1/events",
                          headers={"Authorization": f"Bearer {os.environ['MAILING_API_KEY']}"},
                          json={"event": event, **contact})
     except Exception:

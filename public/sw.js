@@ -25,7 +25,7 @@ self.addEventListener('fetch', function (e) {
 self.addEventListener('push', function (e) {
     var d = {};
     try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : '' }; }
-    var jobs = [self.registration.showNotification(d.title || 'Mailing', {
+    var jobs = [self.registration.showNotification(d.title || 'Connecta', {
         body: d.body || '',
         tag: d.tag || undefined,
         renotify: !!d.tag,

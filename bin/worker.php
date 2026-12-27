@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /*
  * Background worker: run it every minute from CloudPanel's cron.
- *   * * * * * php /home/<user>/htdocs/mailing.soportic.es/bin/worker.php >/dev/null 2>&1
+ *   * * * * * php /home/<user>/htdocs/connecta.soportic.es/bin/worker.php >/dev/null 2>&1
  */
 if (PHP_SAPI !== 'cli') {
     exit(1);

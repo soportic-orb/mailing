@@ -88,7 +88,7 @@ final class WebPush
     {
         $p = parse_url($endpoint);
         $aud = $p['scheme'] . '://' . $p['host'] . (isset($p['port']) ? ':' . $p['port'] : '');
-        $sub = (string) (env('APP_URL') ?: 'https://mailing.soportic.es');
+        $sub = (string) (env('APP_URL') ?: 'https://connecta.soportic.es');
         if (!str_starts_with($sub, 'https://')) {
             $sub = 'mailto:avisos@soportic.es';
         }
