@@ -16,6 +16,14 @@ switch (true) {
         http_response_code(str_contains($path, 'gone') ? 410 : 201);
         echo '{}';
         break;
+    case str_starts_with($path, '/hook/'):
+        // A platform's support webhook: keeps the last delivery, "/hook/fail" answers 500.
+        file_put_contents(__DIR__ . '/../storage/logs/hook-' . basename($path) . '.json', json_encode([
+            'body' => (string) file_get_contents('php://input'), 'event' => $_SERVER['HTTP_X_CONNECTA_EVENT'] ?? '',
+            'ts' => $_SERVER['HTTP_X_CONNECTA_TIMESTAMP'] ?? '', 'sig' => $_SERVER['HTTP_X_CONNECTA_SIGNATURE'] ?? '']));
+        http_response_code(str_contains($path, 'fail') ? 500 : 200);
+        echo '{}';
+        break;
     case str_starts_with($path, '/github/'):
         header('Content-Type: text/plain');
         echo "0.0.1\n";

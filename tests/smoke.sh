@@ -279,7 +279,7 @@ echo "$GI" | grep -q "<a href=\"#consent-and-subscription-rules\">" && ok "enlla
 curl -s -D /tmp/gm.h -o /tmp/gm.md "$B/integration.md"
 grep -qi '^content-type: text/markdown' /tmp/gm.h && grep -q "$B/api/v1/contacts" /tmp/gm.md && ok "/integration.md amb l'adreça d'aquesta instal·lació" || bad "integration.md"
 curl -s "$B/llms.txt" | grep -q "$B/integration.md" && ok "/llms.txt apunta a la guia" || bad "llms.txt"
-for ep in $(grep -o "'/api/v1/[a-z/]*'" src/routes.php | tr -d "'"); do grep -q "$ep" docs/integration.md || bad "la guia no documenta $ep"; done; ok "la guia documenta tots els endpoints de l'API"
+for ep in $(grep -o "'/api/v1/[a-z/]*'" src/routes.php | grep -v "/support/" | tr -d "'"); do grep -q "$ep" docs/integration.md || bad "la guia no documenta $ep"; done; ok "la guia documenta tots els endpoints de l'API"
 
 echo "== Fitxers massa grans"
 PMAX=$(php -r 'require "src/functions.php"; echo ini_bytes("post_max_size");'); UMAX=$(php -r 'require "src/functions.php"; echo ini_bytes("upload_max_filesize");')
@@ -293,6 +293,85 @@ if [ "$UMAX" -lt "$PMAX" ]; then
 fi
 curl -s -c $J -b $J "$B/" | grep -q '<meta name="upload-max" content="[0-9]' && ok "la pàgina indica el límit al navegador" || bad "meta upload-max"
 rm -f /tmp/massa.png
+
+echo "== Suport (tiquets de les plataformes)"
+post /projecte -d project_id=1 >/dev/null
+expect "una clau de contactes no pot fer servir el suport" "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $API" "$B/api/v1/support/tickets?email=a@b.cat")" "403"
+post /sincronitzacio -d type=api -d name="Emergencing app" -d scopes_sent=1 -d "scopes[]=support" -d webhook_url=http://127.0.0.1:8099/hook/ok -d active=1 >/dev/null
+SK=$(curl -s -c $J -b $J "$B/sincronitzacio" | grep -oE 'mlg_[A-Za-z0-9]{30,}' | head -1)
+SC=$(sql "SELECT id FROM connectors WHERE name='Emergencing app'")
+expect "clau de suport: permisos" "$(sql "SELECT scopes FROM connectors WHERE id=$SC")" "support"
+curl -s -H "Authorization: Bearer $SK" $B/api/v1/ping | grep -q '"scopes":\["support"\]' && ok "ping amb els permisos de la clau" || bad "ping de suport"
+expect "una clau de suport no pot donar d'alta contactes" "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer $SK" -H "Content-Type: application/json" $B/api/v1/contacts -d '{"email":"x@y.cat"}')" "403"
+WHSEC=$(curl -s -c $J -b $J "$B/sincronitzacio/$SC" | grep -oE 'whsec_[A-Za-z0-9]+' | head -1)
+[ -n "$WHSEC" ] && ok "secret de signatura del webhook" || bad "sense secret del webhook"
+curl -s -H "Authorization: Bearer $SK" $B/api/v1/support/categories | grep -q '"key":"billing"' && ok "categories per defecte" || bad "categories"
+PNG64=$(printf '\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x01\0\0\0\x01\x08\x06\0\0\0\x1f\x15\xc4\x89\0\0\0\rIDATx\x9cc\xf8\xff\xff?\0\x05\xfe\x02\xfe\xa7\x35\x81\x84\0\0\0\0IEND\xaeB`\x82' | base64 -w0)
+R=$(curl -s -w "\n%{http_code}" -X POST -H "Authorization: Bearer $SK" -H "Content-Type: application/json" $B/api/v1/support/tickets \
+  -d "{\"email\":\"Marta@Exemple.cat\",\"name\":\"Marta Vila\",\"external_user_id\":\"u-77\",\"language\":\"es\",\"subject\":\"No puedo descargar la factura\",\"message\":\"El botón no hace nada.\\nEn Safari.\",\"category\":\"billing\",\"priority\":\"high\",\"context\":{\"plan\":\"pro\",\"app_version\":\"2.4.1\"},\"attachments\":[{\"name\":\"captura.png\",\"content_base64\":\"$PNG64\"}]}")
+expect "API: crea el tiquet (201)" "$(echo "$R" | tail -1)" "201"
+TK=$(echo "$R" | head -1 | php -r '$d = json_decode(stream_get_contents(STDIN), true); echo $d["ticket"]["id"] ?? "";')
+TID=$(sql "SELECT id FROM support_tickets WHERE uuid='$TK'")
+expect "tiquet: persona, idioma i prioritat" "$(sql "SELECT CONCAT(requester_email,'/',language,'/',priority,'/',status,'/',category) FROM support_tickets WHERE id=$TID")" "marta@exemple.cat/es/high/open/billing"
+echo "$R" | grep -q '"reference":"S-0000' && ok "referència S-00001" || bad "referència: $R"
+expect "tiquet: adjunt desat" "$(sql "SELECT CONCAT(mime,'/',name) FROM support_attachments WHERE ticket_id=$TID")" "image/png/captura.png"
+grep -q 'Hemos recibido tu consulta' storage/logs/mock.log && ok "acusament de recepció en l'idioma de la persona" || bad "sense acusament de recepció"
+expect "avís a l'equip" "$(sql "SELECT COUNT(*) FROM notifications WHERE kind='support' AND url='/suport/$TID'")" "1"
+R=$(curl -s -w "\n%{http_code}" -X POST -H "Authorization: Bearer $SK" -H "Content-Type: application/json" $B/api/v1/support/tickets -d "{\"email\":\"a@b.cat\",\"subject\":\"x\",\"message\":\"y\",\"attachments\":[{\"name\":\"no.png\",\"content_base64\":\"$(printf '<html><script>alert(1)</script>' | base64 -w0)\"}]}")
+expect "adjunt d'un tipus no acceptat" "$(echo "$R" | tail -1)" "422"
+expect "llista sense persona" "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $SK" $B/api/v1/support/tickets)" "422"
+curl -s -H "Authorization: Bearer $SK" "$B/api/v1/support/tickets?external_user_id=u-77" | grep -q "\"id\":\"$TK\"" && ok "llista de la persona" || bad "llista de la persona"
+expect "llista d'una altra persona" "$(curl -s -H "Authorization: Bearer $SK" "$B/api/v1/support/tickets?external_user_id=u-78" | grep -o "$TK")" ""
+expect "detall amb una altra persona: 404" "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $SK" "$B/api/v1/support/tickets/$TK?external_user_id=u-78")" "404"
+OK2="mlg_$(printf 'b%.0s' $(seq 40))"; sql "INSERT INTO connectors (project_id, name, type, token_hash, token_hint, scopes, created_at) VALUES (2, 'Altra plataforma', 'api', SHA2('$OK2', 256), 'mlg_bbbb', 'support', UTC_TIMESTAMP())"
+expect "un tiquet no es veu amb la clau d'un altre projecte" "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $OK2" "$B/api/v1/support/tickets/$TK")" "404"
+curl -s -c $J -b $J "$B/suport" | grep -q 'No puedo descargar la factura' && ok "safata: el tiquet hi és" || bad "safata"
+curl -s -c $J -b $J "$B/suport?vista=pendents&q=S-$TID" | grep -q 'No puedo descargar' && ok "cerca per referència" || bad "cerca per referència"
+curl -s -c $J -b $J "$B/suport" | grep -q 'class="nav-badge"' && ok "comptador de pendents al menú" || bad "sense comptador al menú"
+expect "editora d'un altre projecte: no veu el tiquet" "$(curl -s -c $J2 -b $J2 -o /dev/null -w '%{http_code}' $B/suport/$TID)" "404"
+curl -s -c $J2 -b $J2 "$B/suport?vista=tots" | grep -q 'No puedo descargar' && bad "editora: veu tiquets d'altres projectes" || ok "editora: la safata només té els seus projectes"
+PG=$(curl -s -c $J -b $J "$B/suport/$TID")
+echo "$PG" | grep -q 'app_version' && echo "$PG" | grep -q 'captura.png' && ok "fitxa: context i adjunt" || bad "fitxa del tiquet"
+expect "fitxa: marcat com a llegit per l'equip" "$(sql "SELECT agent_read_at IS NOT NULL FROM support_tickets WHERE id=$TID")" "1"
+expect "adjunt des de la safata" "$(curl -s -c $J -b $J -o /dev/null -w '%{content_type}' $B/suport/$TID/adjunt/$(sql "SELECT uuid FROM support_attachments WHERE ticket_id=$TID"))" "image/png"
+post /suport/$TID/respon -d internal=1 --data-urlencode "body=Nota: revisar el PDF" >/dev/null
+post /suport/$TID/respon -d internal=0 --data-urlencode "body=Hola Marta, ja està arreglat." >/dev/null
+expect "resposta: esperant la persona" "$(sql "SELECT CONCAT(status,'/',last_reply_by,'/',assigned_user_id IS NOT NULL) FROM support_tickets WHERE id=$TID")" "waiting/agent/1"
+grep -q 'Respuesta a tu consulta' storage/logs/mock.log && grep -q 'ja està arreglat' storage/logs/mock.log && ok "resposta per correu a la persona" || bad "sense correu de resposta"
+grep -q 'revisar el PDF' storage/logs/mock.log && bad "la nota interna ha sortit per correu" || ok "la nota interna no s'envia"
+R=$(curl -s -H "Authorization: Bearer $SK" "$B/api/v1/support/tickets/$TK?external_user_id=u-77")
+echo "$R" | grep -q 'ja està arreglat' && ok "API: el detall té la resposta" || bad "API detall: $R"
+echo "$R" | grep -q 'revisar el PDF' && bad "API: mostra la nota interna" || ok "API: sense notes internes"
+echo "$R" | grep -q '"unread":true' && ok "API: resposta sense llegir" || bad "API unread"
+php bin/worker.php >/dev/null
+H=storage/logs/hook-ok.json
+expect "webhook: esdeveniment" "$(php -r '$h = json_decode(file_get_contents($argv[1]), true); echo $h["event"];' $H)" "ticket.replied"
+expect "webhook: signatura vàlida" "$(php -r '$h = json_decode(file_get_contents($argv[1]), true); echo hash_equals("sha256=" . hash_hmac("sha256", $h["ts"] . "." . $h["body"], $argv[2]), $h["sig"]) ? "ok" : "ko";' $H $WHSEC)" "ok"
+php -r '$h = json_decode(file_get_contents($argv[1]), true); exit(str_contains($h["body"], "revisar el PDF") ? 1 : 0);' $H && ok "webhook sense notes internes" || bad "webhook amb nota interna"
+curl -s -X POST -H "Authorization: Bearer $SK" $B/api/v1/support/tickets/$TK/read >/dev/null
+curl -s -H "Authorization: Bearer $SK" "$B/api/v1/support/tickets?email=marta@exemple.cat" | grep -q '"unread":0' && ok "API: marcat com a llegit" || bad "API read"
+R=$(curl -s -w "\n%{http_code}" -X POST -H "Authorization: Bearer $SK" -H "Content-Type: application/json" $B/api/v1/support/tickets/$TK/messages -d '{"message":"Gràcies, ara funciona"}')
+expect "API: resposta de la persona" "$(echo "$R" | tail -1)/$(sql "SELECT CONCAT(status,'/',last_reply_by) FROM support_tickets WHERE id=$TID")" "201/open/requester"
+PT=$(php -r 'require "src/bootstrap.php"; echo Mailing\Services\Support::publicToken(Mailing\Services\Support::find((int) $argv[1]));' $TID)
+PP=$(curl -s "$B/s/$PT")
+echo "$PP" | grep -q 'No puedo descargar' && echo "$PP" | grep -q 'ja està arreglat' && ok "pàgina pública del tiquet" || bad "pàgina pública"
+echo "$PP" | grep -q 'revisar el PDF' && bad "pàgina pública amb nota interna" || ok "pàgina pública sense notes internes"
+echo "$PP" | grep -q 'Añade un mensaje' && ok "pàgina pública en l'idioma de la persona" || bad "idioma de la pàgina pública"
+expect "pàgina pública: resposta" "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$B/s/$PT" --data-urlencode 'message=Una cosa més')" "302"
+expect "pàgina pública: missatge desat" "$(sql "SELECT via FROM support_messages WHERE ticket_id=$TID ORDER BY id DESC LIMIT 1")" "page"
+expect "pàgina pública: enllaç manipulat" "$(curl -s -o /dev/null -w '%{http_code}' "$B/s/${PT%%.*}.AAAAAAAAAAAAAAAA")" "404"
+curl -s -X POST -H "Authorization: Bearer $SK" $B/api/v1/support/tickets/$TK/close | grep -q '"status":"closed"' && ok "API: la persona tanca el tiquet" || bad "API close"
+post /suport/configuracio -d ack=0 -d email_replies=1 --data-urlencode $'categories=tecnic = Problema tècnic\nfactura = Factures' -d auto_close_days=3 >/dev/null
+curl -s -H "Authorization: Bearer $SK" $B/api/v1/support/categories | grep -q '"key":"factura"' && ok "categories configurades" || bad "categories configurades"
+post /suport -d project_id=1 -d email=tel@exemple.cat -d name=Telefon -d subject="Trucada" -d message="Ha trucat" -d language=ca >/dev/null
+expect "tiquet introduït per l'equip" "$(sql "SELECT source FROM support_tickets WHERE requester_email='tel@exemple.cat'")" "manual"
+R=$(curl -s -X POST -H "Authorization: Bearer $SK" -H "Content-Type: application/json" $B/api/v1/support/forget -d '{"external_user_id":"u-77"}')
+expect "API: oblida la persona" "$(echo "$R" | grep -o '"deleted":1')/$(sql "SELECT COUNT(*) FROM support_messages WHERE ticket_id=$TID")/$(ls storage/support/$TK 2>/dev/null | wc -l)" '"deleted":1/0/0'
+GS=$(curl -s -D /tmp/gs.h "$B/integration/support")
+grep -q '^HTTP/1.1 200' /tmp/gs.h && echo "$GS" | grep -q '<h1 id="support-integration-guide">' && ok "guia pública de suport" || bad "guia de suport"
+curl -s "$B/integration/support.md" | grep -q "$B/api/v1/support/tickets" && ok "/integration/support.md amb l'adreça d'aquesta instal·lació" || bad "support.md"
+curl -s "$B/llms.txt" | grep -q "$B/integration/support.md" && ok "/llms.txt apunta a la guia de suport" || bad "llms.txt suport"
+for ep in $(grep -o "'/api/v1/support/[a-z/]*'" src/routes.php | tr -d "'"); do grep -q "$ep" docs/integration-support.md || bad "la guia de suport no documenta $ep"; done; ok "la guia de suport documenta tots els endpoints"
 
 echo "== Importar i exportar plantilles"
 SPEC=$(curl -s -c $J -b $J "$B/plantilles/format"); echo "$SPEC" | grep -q 'soportic-mailing-template' && ok "guia del format per a Claude" || bad "guia"
@@ -408,7 +487,7 @@ post /automatitzacions/$AE/elimina >/dev/null
 expect "eliminada amb els seus correus" "$(sql "SELECT COUNT(*) FROM automations WHERE id=$AE")/$(sql "SELECT COUNT(*) FROM campaigns WHERE automation_id=$AE")" "0/0"
 
 echo "== App instal·lable (PWA), menús i avisos push"
-expect "manifest" "$(curl -s $B/manifest.json | php -r 'echo json_decode(stream_get_contents(STDIN), true)["short_name"] ?? "";')" "Mailing"
+expect "manifest" "$(curl -s $B/manifest.json | php -r 'echo json_decode(stream_get_contents(STDIN), true)["short_name"] ?? "";')" "Connecta"
 expect "service worker" "$(curl -s -o /dev/null -w '%{http_code}' $B/sw.js)" "200"
 expect "pàgina sense connexió" "$(curl -s -o /dev/null -w '%{http_code}' $B/offline.html)" "200"
 expect "icona adaptable" "$(curl -s -o /dev/null -w '%{http_code}' $B/icons/maskable-512.png)" "200"

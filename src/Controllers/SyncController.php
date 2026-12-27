@@ -6,6 +6,7 @@ namespace Mailing\Controllers;
 
 use Mailing\Core\DB;
 use Mailing\Services\Activity;
+use Mailing\Services\Support;
 use Mailing\Services\Sync;
 
 final class SyncController extends Controller
@@ -67,6 +68,22 @@ final class SyncController extends Controller
         };
         $row = ['name' => $name, 'list_id' => $listId, 'mode' => input('mode') === 'mirror' ? 'mirror' : 'add',
             'interval_minutes' => max(15, min(10080, int_input('interval', 360))), 'active' => input('active', '1') === '1' ? 1 : 0];
+        if ($type === 'api') {
+            // What the key may do: contacts (Mailing) and/or support (tickets).
+            $scopes = input('scopes_sent') === '1' ? array_values(array_intersect(['contacts', 'support'], (array) input('scopes', [])))
+                : ($c ? Support::scopes($c) : ['contacts']);
+            if (!$scopes) {
+                $this->fail('Tria què pot fer la clau: contactes, suport o totes dues coses.');
+            }
+            $hook = str_input('webhook_url', 255);
+            $page = str_input('ticket_url', 255);
+            foreach ([$hook, $page] as $u) {
+                if ($u !== '' && !preg_match('#^https://[^\s]+$#', $u) && !(env('PUSH_ALLOW_HTTP') && preg_match('#^http://[^\s]+$#', $u))) {
+                    $this->fail('Les adreces del webhook i de la pàgina del tiquet han de començar per https://.');
+                }
+            }
+            $row += ['scopes' => implode(',', $scopes), 'webhook_url' => $hook ?: null, 'ticket_url' => $page ?: null];
+        }
         if ($c) {
             DB::update('connectors', $row, 'id = ?', [$c['id']]);
             $cid = (int) $c['id'];
@@ -75,6 +92,9 @@ final class SyncController extends Controller
             Activity::log('sync.created', $name, $pid);
         }
         Sync::saveConfig($cid, $cfg);
+        if ($type === 'api' && !empty($row['webhook_url']) && empty($c['webhook_secret'])) {
+            Support::newWebhookSecret($cid);
+        }
         if (!$c && $type === 'api') {
             $_SESSION['new_token'] = ['id' => $cid, 'token' => Sync::newToken($cid)];
             redirect('/sincronitzacio');
@@ -102,6 +122,17 @@ final class SyncController extends Controller
         $_SESSION['new_token'] = ['id' => (int) $c['id'], 'token' => Sync::newToken((int) $c['id'])];
         flash('ok', 'Clau nova generada. L\'anterior ja no funciona.');
         redirect('/sincronitzacio');
+    }
+
+    /** New signing secret for the support webhook. */
+    public function webhookSecret(string $id): never
+    {
+        $c = $this->own('connectors', (int) $id);
+        if ($c['type'] !== 'api') {
+            $this->fail('Només les connexions per API tenen webhook.');
+        }
+        Support::newWebhookSecret((int) $c['id']);
+        $this->done('Secret nou generat. Actualitza\'l a la plataforma.', '/sincronitzacio/' . $c['id']);
     }
 
     public function destroy(string $id): never

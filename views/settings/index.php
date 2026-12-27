@@ -30,7 +30,7 @@
     <div class="card" id="cron">
         <div class="card-head">Tasca programada (cron) <?= $cronAge !== null && $cronAge < 600 ? '<span class="pill ok">Funciona · ' . e(ago(Settings::get('cron_last_real'))) . '</span>' : '<span class="pill warn">No detectada</span>' ?></div>
         <div class="card-body small" style="line-height:1.55">
-            <p style="margin-top:0">Envia les campanyes programades, la cua i les sincronitzacions. A <b>CloudPanel › Sites › mailing.soportic.es › Cron Jobs</b>, afegeix (cada minut):</p>
+            <p style="margin-top:0">Envia les campanyes programades, la cua i les sincronitzacions. A <b>CloudPanel › Sites › connecta.soportic.es › Cron Jobs</b>, afegeix (cada minut):</p>
             <input class="input mono" id="cronl" readonly value="<?= e($cronLine) ?>">
             <div class="btns" style="margin:8px 0"><button class="btn sm secondary" type="button" data-copy="cronl">Copia</button></div>
             <p>Si el servidor no permet cron, un servei extern (p. ex. cron-job.org) pot cridar cada minut: <code><?= e($cronUrl) ?></code></p>

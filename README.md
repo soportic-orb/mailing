@@ -1,7 +1,15 @@
-# Mailing Soportic
+# Connecta Soportic (abans Mailing Soportic)
 
-Plataforma d'enviaments massius per als clients dels projectes de Soportic
-(Emergencing, SysRevAI…), allotjada a **mailing.soportic.es** (CloudPanel).
+Plataforma d'enviaments massius i de **suport** per als projectes de Soportic
+(Emergencing, SysRevAI…), allotjada a **connecta.soportic.es** (CloudPanel).
+
+- **Suport unificat**: una sola safata (`/suport`) amb els tiquets de totes les
+  plataformes connectades. Cada plataforma envia els tiquets dels seus usuaris
+  amb una clau d'API (permís «Suport»), mostra les respostes a la seva app i
+  rep un webhook signat. Notes internes, assignació, prioritats, adjunts,
+  correus a la persona en el seu idioma i pàgina pública del tiquet. Guia per a
+  qui programa la integració (i per a Claude Code): `/integration/support`.
+  Detalls: [docs/suport.md](docs/suport.md).
 
 - **Multiprojecte**: cada projecte té els seus contactes, llistes, segments,
   remitents, plantilles i campanyes, separats. Els usuaris veuen només els
@@ -43,22 +51,22 @@ Composer ni Node): funciona en qualsevol allotjament compartit.
 
 ## Instal·lació a CloudPanel
 
-1. **Lloc**: *Sites › Add Site › Create a PHP Site*, domini `mailing.soportic.es`,
+1. **Lloc**: *Sites › Add Site › Create a PHP Site*, domini `connecta.soportic.es`,
    PHP 8.2 o superior. A *Settings* del lloc, posa el **Root Directory** a
-   `htdocs/mailing.soportic.es/public` (l'arrel ha de ser la carpeta `public/`).
+   `htdocs/connecta.soportic.es/public` (l'arrel ha de ser la carpeta `public/`).
 2. **SSL**: *SSL/TLS › Actions › New Let's Encrypt Certificate*.
 3. **Base de dades**: *Databases › Add Database* (apunta el nom, l'usuari i la
    contrasenya).
 4. **Codi**: amb SSH (usuari del lloc):
    ```bash
-   cd ~/htdocs && rm -rf mailing.soportic.es && git clone https://github.com/soportic-orb/mailing.git mailing.soportic.es
+   cd ~/htdocs && rm -rf connecta.soportic.es && git clone https://github.com/soportic-orb/mailing.git connecta.soportic.es
    ```
    O baixa el ZIP de GitHub i puja'l amb el gestor de fitxers.
-5. **Instal·lador**: obre `https://mailing.soportic.es` → requisits → base de
+5. **Instal·lador**: obre `https://connecta.soportic.es` → requisits → base de
    dades → primer administrador → claus de Mailjet (opcional) → fet.
 6. **Cron**: *Cron Jobs › Add Cron Job*, cada minut (`* * * * *`):
    ```bash
-   php /home/<usuari>/htdocs/mailing.soportic.es/bin/worker.php >/dev/null 2>&1
+   php /home/<usuari>/htdocs/connecta.soportic.es/bin/worker.php >/dev/null 2>&1
    ```
    La línia exacta surt al final de l'instal·lador i a *Configuració*. Sense cron
    la plataforma també envia, però només mentre algú la té oberta.
@@ -98,7 +106,7 @@ A cada projecte, *Sincronització*:
 
 - **API** (recomanat): la plataforma envia els contactes quan canvien.
   ```bash
-  curl -X POST https://mailing.soportic.es/api/v1/contacts \
+  curl -X POST https://connecta.soportic.es/api/v1/contacts \
     -H "Authorization: Bearer mlg_…" -H "Content-Type: application/json" \
     -d '{"contacts":[{"email":"anna@exemple.cat","first_name":"Anna","last_name":"Puig","language":"ca","external_id":"123","fields":{"empresa":"Hospital X"}}]}'
   ```

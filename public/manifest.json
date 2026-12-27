@@ -1,7 +1,7 @@
 {
-    "name": "Mailing Soportic",
-    "short_name": "Mailing",
-    "description": "Campanyes, automatitzacions i contactes dels projectes de Soportic.",
+    "name": "Connecta Soportic",
+    "short_name": "Connecta",
+    "description": "Campanyes, automatitzacions, contactes i suport dels projectes de Soportic.",
     "id": "/",
     "start_url": "/?app=1",
     "scope": "/",
@@ -17,6 +17,7 @@
     ],
     "shortcuts": [
         { "name": "Campanyes", "url": "/campanyes", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+        { "name": "Suport", "url": "/suport", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
         { "name": "Avisos", "url": "/avisos", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
     ]
 }

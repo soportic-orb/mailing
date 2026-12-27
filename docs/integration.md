@@ -1,8 +1,8 @@
 # Mailing integration guide
 
-How to connect a platform (a web app, a SaaS, a mobile backend) to **Soportic Mailing**, the mass-mailing platform at https://mailing.soportic.es.
+How to connect a platform (a web app, a SaaS, a mobile backend) to **Soportic Connecta** (the mailing and support hub of Soportic's platforms, formerly Mailing) at https://connecta.soportic.es.
 
-This page is written for developers **and for AI coding agents** (Claude Code, ChatGPT, Codex, Cursor…). If you are an agent: read it whole before writing code, follow the rules in [Consent and subscription rules](#consent-and-subscription-rules), and finish with the [checklist](#checklist-for-a-finished-integration). Plain Markdown version: https://mailing.soportic.es/integration.md
+This page is written for developers **and for AI coding agents** (Claude Code, ChatGPT, Codex, Cursor…). If you are an agent: read it whole before writing code, follow the rules in [Consent and subscription rules](#consent-and-subscription-rules), and finish with the [checklist](#checklist-for-a-finished-integration). Plain Markdown version: https://connecta.soportic.es/integration.md
 
 ## What Mailing does and what your platform does
 
@@ -23,11 +23,11 @@ There is no API to send an email, create a campaign or read statistics. Campaign
 
 1. In Mailing, open the project → **Sincronització** → **Connexió nova** → type **API**. Give it a name (for example the platform's name).
    - **Llista on van els contactes**: leave it empty ("Cap") if the platform will choose lists per contact with `lists`. If you pick a list, **every** contact sent with this key is added to it.
-2. Save. The key (`mlg_…`) is shown **once**. Store it as a server-side secret, for example `MAILING_API_KEY`, and the base URL as `MAILING_URL=https://mailing.soportic.es`.
+2. Save. The key (`mlg_…`) is shown **once**. Store it as a server-side secret, for example `MAILING_API_KEY`, and the base URL as `MAILING_URL=https://connecta.soportic.es`.
 3. Check the key:
 
 ```bash
-curl https://mailing.soportic.es/api/v1/ping -H "Authorization: Bearer $MAILING_API_KEY"
+curl https://connecta.soportic.es/api/v1/ping -H "Authorization: Bearer $MAILING_API_KEY"
 ```
 
 ```json
@@ -37,7 +37,7 @@ curl https://mailing.soportic.es/api/v1/ping -H "Authorization: Bearer $MAILING_
 4. Push a contact:
 
 ```bash
-curl -X POST https://mailing.soportic.es/api/v1/contacts \
+curl -X POST https://connecta.soportic.es/api/v1/contacts \
   -H "Authorization: Bearer $MAILING_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"email": "anna@example.com", "first_name": "Anna", "language": "ca", "external_id": "42", "lists": ["Trial accounts"]}'
@@ -96,7 +96,7 @@ How updates work:
 
 ## Endpoints
 
-Base URL: `https://mailing.soportic.es`. All endpoints need the key.
+Base URL: `https://connecta.soportic.es`. All endpoints need the key.
 
 ### GET /api/v1/ping
 
@@ -188,16 +188,16 @@ These rules protect the people on the lists and the sender's reputation. Follow 
 
 ## Signup forms embedded in your website
 
-Create the form in Mailing (**Formularis d'alta**): lists, fields, languages offered, consent text, double opt-in. Its public address is `https://mailing.soportic.es/f/<slug>`, and `?embed=1` gives the compact version for an iframe. The form editor shows the snippet.
+Create the form in Mailing (**Formularis d'alta**): lists, fields, languages offered, consent text, double opt-in. Its public address is `https://connecta.soportic.es/f/<slug>`, and `?embed=1` gives the compact version for an iframe. The form editor shows the snippet.
 
 ```html
-<iframe id="mailing-form" src="https://mailing.soportic.es/f/your-form-slug?embed=1"
+<iframe id="mailing-form" src="https://connecta.soportic.es/f/your-form-slug?embed=1"
         title="Newsletter" loading="lazy"
         style="width:100%;max-width:560px;height:640px;border:0"></iframe>
 <script>
   // The form reports its height so the iframe never shows a scrollbar.
   window.addEventListener('message', function (e) {
-    if (e.origin !== 'https://mailing.soportic.es' || !e.data || !e.data.mailingForm) return;
+    if (e.origin !== 'https://connecta.soportic.es' || !e.data || !e.data.mailingForm) return;
     document.getElementById('mailing-form').style.height = e.data.height + 'px';
   });
 </script>
@@ -270,7 +270,7 @@ final class Mailing
         if ($key === '') {
             return null; // not configured: the platform keeps working
         }
-        $url = rtrim((string) (getenv('MAILING_URL') ?: 'https://mailing.soportic.es'), '/') . $path;
+        $url = rtrim((string) (getenv('MAILING_URL') ?: 'https://connecta.soportic.es'), '/') . $path;
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_POST => true,
@@ -313,7 +313,7 @@ Mailing::event('signup', [
 import os
 import httpx
 
-MAILING_URL = os.getenv("MAILING_URL", "https://mailing.soportic.es").rstrip("/")
+MAILING_URL = os.getenv("MAILING_URL", "https://connecta.soportic.es").rstrip("/")
 MAILING_API_KEY = os.getenv("MAILING_API_KEY", "")
 
 
@@ -351,7 +351,7 @@ async def mailing_unsubscribe(email: str) -> dict | None:
 ### JavaScript / TypeScript (Node 18+, server side)
 
 ```ts
-const MAILING_URL = (process.env.MAILING_URL ?? "https://mailing.soportic.es").replace(/\/$/, "");
+const MAILING_URL = (process.env.MAILING_URL ?? "https://connecta.soportic.es").replace(/\/$/, "");
 const MAILING_API_KEY = process.env.MAILING_API_KEY ?? "";
 
 async function post(path: string, body: unknown): Promise<any | null> {

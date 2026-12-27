@@ -26,6 +26,18 @@ $r->post('/api/v1/contacts', [C\ApiController::class, 'contacts'], $pub);
 $r->post('/api/v1/contacts/unsubscribe', [C\ApiController::class, 'unsubscribe'], $pub);
 $r->post('/api/v1/contacts/remove', [C\ApiController::class, 'remove'], $pub);
 $r->post('/api/v1/events', [C\ApiController::class, 'event'], $pub);
+$r->get('/api/v1/support/categories', [C\SupportApiController::class, 'categories'], $pub);
+$r->get('/api/v1/support/tickets', [C\SupportApiController::class, 'index'], $pub);
+$r->post('/api/v1/support/tickets', [C\SupportApiController::class, 'create'], $pub);
+$r->get('/api/v1/support/tickets/{id:[0-9a-f-]+}', [C\SupportApiController::class, 'show'], $pub);
+$r->post('/api/v1/support/tickets/{id:[0-9a-f-]+}/messages', [C\SupportApiController::class, 'reply'], $pub);
+$r->post('/api/v1/support/tickets/{id:[0-9a-f-]+}/read', [C\SupportApiController::class, 'read'], $pub);
+$r->post('/api/v1/support/tickets/{id:[0-9a-f-]+}/close', [C\SupportApiController::class, 'close'], $pub);
+$r->get('/api/v1/support/tickets/{id:[0-9a-f-]+}/attachments/{file:[0-9a-f-]+}', [C\SupportApiController::class, 'attachment'], $pub);
+$r->post('/api/v1/support/forget', [C\SupportApiController::class, 'forget'], $pub);
+$r->get('/s/{token:[0-9a-f-]+\.[A-Za-z0-9_-]+}', [C\SupportPublicController::class, 'show'], $pub);
+$r->post('/s/{token:[0-9a-f-]+\.[A-Za-z0-9_-]+}', [C\SupportPublicController::class, 'reply'], $pub);
+$r->get('/s/{token:[0-9a-f-]+\.[A-Za-z0-9_-]+}/adjunt/{file:[0-9a-f-]+}', [C\SupportPublicController::class, 'attachment'], $pub);
 $r->get('/f/{slug:[a-z0-9-]+}', [C\PublicFormController::class, 'show'], $pub);
 $r->post('/f/{slug:[a-z0-9-]+}', [C\PublicFormController::class, 'submit'], $pub);
 $r->get('/f/{slug:[a-z0-9-]+}/confirma/{token:[A-Za-z0-9]+}', [C\PublicFormController::class, 'confirm'], $pub);
@@ -33,6 +45,8 @@ $r->get('/cron/{key}', [C\ApiController::class, 'cron'], $pub);
 $r->get('/integration', [C\DocsController::class, 'integration'], $pub);
 $r->get('/integration.md', [C\DocsController::class, 'integrationMarkdown'], $pub);
 $r->get('/llms.txt', [C\DocsController::class, 'llms'], $pub);
+$r->get('/integration/support', [C\DocsController::class, 'support'], $pub);
+$r->get('/integration/support.md', [C\DocsController::class, 'supportMarkdown'], $pub);
 
 // Session
 $r->get('/login', [C\AuthController::class, 'form']);
@@ -42,6 +56,16 @@ $r->get('/perfil', [C\AuthController::class, 'profile'], $a);
 $r->post('/perfil', [C\AuthController::class, 'saveProfile'], $a);
 $r->post('/projecte', [C\DashboardController::class, 'switchProject'], $a);
 $r->get('/avisos', [C\NotificationController::class, 'index'], $a);
+// Support: one inbox for the tickets of every project the user can see.
+$r->get('/suport', [C\SupportController::class, 'index'], $a);
+$r->get('/suport/nou', [C\SupportController::class, 'create'], ['auth', 'edit']);
+$r->post('/suport', [C\SupportController::class, 'store'], ['auth', 'edit']);
+$r->get('/suport/configuracio', [C\SupportController::class, 'settings'], $p);
+$r->post('/suport/configuracio', [C\SupportController::class, 'saveSettings'], $pe);
+$r->get('/suport/{id:\d+}', [C\SupportController::class, 'show'], $a);
+$r->post('/suport/{id:\d+}', [C\SupportController::class, 'update'], ['auth', 'edit']);
+$r->post('/suport/{id:\d+}/respon', [C\SupportController::class, 'reply'], ['auth', 'edit']);
+$r->get('/suport/{id:\d+}/adjunt/{file:[0-9a-f-]+}', [C\SupportController::class, 'attachment'], $a);
 $r->get('/avisos/{id:\d+}', [C\NotificationController::class, 'open'], $a);
 $r->post('/avisos/llegits', [C\NotificationController::class, 'readAll'], $a);
 $r->post('/perfil/avisos', [C\NotificationController::class, 'prefs'], $a);
@@ -164,6 +188,7 @@ $r->post('/sincronitzacio', [C\SyncController::class, 'save'], $pe);
 $r->post('/sincronitzacio/{id:\d+}', [C\SyncController::class, 'save'], $pe);
 $r->post('/sincronitzacio/{id:\d+}/executa', [C\SyncController::class, 'run'], $pe);
 $r->post('/sincronitzacio/{id:\d+}/token', [C\SyncController::class, 'token'], $pe);
+$r->post('/sincronitzacio/{id:\d+}/webhook-secret', [C\SyncController::class, 'webhookSecret'], $pe);
 $r->post('/sincronitzacio/{id:\d+}/elimina', [C\SyncController::class, 'destroy'], $pe);
 
 // Administration
@@ -204,7 +229,7 @@ if (Updater::inMaintenance() && !str_starts_with($path, '/img/') && !str_starts_
 }
 
 // No cron? Signed-in pages move the queue along (after the response is sent).
-if (!preg_match('#^/(cron|webhook|img|api|u|v|f)/|^/(integration|llms)#', $path)) {
+if (!preg_match('#^/(cron|webhook|img|api|u|v|f|s)/|^/(integration|llms)#', $path)) {
     Cron::maybeInline();
 }
 

@@ -23,12 +23,20 @@ $sec = [
     'home' => ['/', 'Inici', 'home'], 'campaigns' => ['/campanyes', 'Campanyes', 'send'], 'auto' => ['/automatitzacions', 'Automatitzacions', 'bolt'],
     'calendar' => ['/calendari', 'Calendari', 'cal'], 'contacts' => ['/contactes', 'Contactes', 'users'], 'lists' => ['/llistes', 'Llistes', 'list'],
     'segments' => ['/segments', 'Segments', 'filter'], 'forms' => ['/formularis', 'Formularis', 'form'], 'templates' => ['/plantilles', 'Plantilles', 'tpl'],
-    'senders' => ['/remitents', 'Remitents', 'at'], 'sync' => ['/sincronitzacio', 'Sincronització', 'sync'],
+    'senders' => ['/remitents', 'Remitents', 'at'], 'sync' => ['/sincronitzacio', 'Sincronització', 'sync'], 'support' => ['/suport', 'Suport', 'help'],
 ];
-$groups = ['Enviar' => ['campaigns', 'auto', 'calendar', 'templates', 'senders'], 'Audiència' => ['contacts', 'lists', 'segments', 'forms', 'sync']];
+// Support tickets waiting for the team, in the projects the user can see.
+$supportOpen = 0;
+if ($user && $projects) {
+    $sids = Auth::projectIds();
+    $supportOpen = (int) DB::value("SELECT COUNT(*) FROM support_tickets WHERE status IN ('open','in_progress') AND last_reply_by = 'requester'"
+        . ($sids === null ? '' : ' AND project_id IN (' . ($sids ? DB::in($sids) : '0') . ')'), $sids ?? []);
+}
+$badge = static fn (string $k): string => $k === 'support' && $supportOpen ? '<em class="nav-badge">' . ($supportOpen > 99 ? '99+' : $supportOpen) . '</em>' : '';
+$groups = ['Enviar' => ['campaigns', 'auto', 'calendar', 'templates', 'senders'], 'Audiència' => ['contacts', 'lists', 'segments', 'forms', 'sync'], 'Atenció' => ['support']];
 $admin = [['/projectes', 'Projectes', 'mail'], ['/usuaris', 'Usuaris', 'users'], ['/configuracio', 'Configuració', 'gear'], ['/actualitzacio', 'Actualització', 'sync'], ['/activitat', 'Activitat', 'list']];
 $tabs = ['home', 'campaigns', 'auto', 'contacts'];
-$rail = ['home', 'campaigns', 'auto', 'calendar', '|', 'contacts', 'lists'];
+$rail = ['home', 'campaigns', 'auto', 'calendar', '|', 'contacts', 'lists', '|', 'support'];
 $short = ['auto' => 'Automat.'];
 $ico = static fn (string $n, int $s = 20): string => '<svg width="' . $s . '" height="' . $s . '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-' . $n . '"/></svg>';
 $moreOn = !array_filter(array_merge($tabs), static fn ($k) => $on($sec[$k][0])) && $user && $project;
@@ -41,7 +49,7 @@ $moreOn = !array_filter(array_merge($tabs), static fn ($k) => $on($sec[$k][0])) 
 <meta name="upload-max" content="<?= upload_limit() ?>">
 <?php if ($pushKey !== ''): ?><meta name="push-key" content="<?= e($pushKey) ?>"><?php endif; ?>
 <meta name="robots" content="noindex">
-<title><?= e(($title ?? 'Mailing') . ' · Mailing Soportic') ?></title>
+<title><?= e(($title ?? 'Connecta') . ' · Connecta Soportic') ?></title>
 <?= favicon_tag(true) ?>
 <link rel="stylesheet" href="/assets/app.css?v=<?= e(app_version()) ?>">
 <style>:root { --accent: <?= e($accent) ?>; --accent-dark: color-mix(in srgb, <?= e($accent) ?> 82%, #000); --accent-soft: color-mix(in srgb, <?= e($accent) ?> 12%, #fff); }</style>
@@ -67,12 +75,13 @@ $moreOn = !array_filter(array_merge($tabs), static fn ($k) => $on($sec[$k][0])) 
     <symbol id="i-user" viewBox="0 0 24 24"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/></symbol>
     <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2"/><path d="M9 12h12l-3 -3"/><path d="M18 15l3 -3"/></symbol>
     <symbol id="i-share" viewBox="0 0 24 24"><path d="M8 9h-1a2 2 0 0 0 -2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-8a2 2 0 0 0 -2 -2h-1"/><path d="M12 14v-11"/><path d="M9 6l3 -3l3 3"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M15 15l3.35 3.35"/><path d="M9 15l-3.35 3.35"/><path d="M5.65 5.65l3.35 3.35"/><path d="M18.35 5.65l-3.35 3.35"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M9 12l6 0"/><path d="M12 9l0 6"/></symbol>
 </defs></svg>
 <div class="app-top">
     <header class="topbar">
         <div class="topbar-inner">
-            <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"><?= brand_icon() ?></span><span class="brand-name">Mailing<small>Soportic</small></span></a>
+            <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"><?= brand_icon() ?></span><span class="brand-name">Connecta<small>Soportic</small></span></a>
             <?php if ($user && $projects): ?>
                 <form method="post" action="/projecte" class="proj-switch" title="Projecte amb què treballes">
                     <?= Csrf::field() ?>
@@ -109,8 +118,8 @@ $moreOn = !array_filter(array_merge($tabs), static fn ($k) => $on($sec[$k][0])) 
     </header>
     <?php if ($user && $project): ?>
     <nav class="tabs" aria-label="Seccions">
-        <?php foreach (['home', 'campaigns', 'auto', 'calendar', 'contacts', 'lists', 'segments', 'forms', 'templates', 'senders', 'sync'] as $k): ?>
-            <a href="<?= $sec[$k][0] ?>"<?= $active($sec[$k][0]) ?>><?= e($sec[$k][1]) ?></a>
+        <?php foreach (['home', 'campaigns', 'auto', 'calendar', 'contacts', 'lists', 'segments', 'forms', 'templates', 'senders', 'sync', 'support'] as $k): ?>
+            <a href="<?= $sec[$k][0] ?>"<?= $active($sec[$k][0]) ?>><?= e($sec[$k][1]) ?><?= $badge($k) ?></a>
         <?php endforeach; ?>
     </nav>
     <?php endif; ?>
@@ -120,7 +129,7 @@ $moreOn = !array_filter(array_merge($tabs), static fn ($k) => $on($sec[$k][0])) 
 <nav class="rail" aria-label="Seccions">
     <a class="rail-brand" href="/" aria-label="Inici"><span class="brand-mark"><?= brand_icon(19) ?></span></a>
     <?php foreach ($rail as $k): if ($k === '|') { echo '<hr>'; continue; } ?>
-        <a href="<?= $sec[$k][0] ?>"<?= $active($sec[$k][0]) ?>><?= $ico($sec[$k][2]) ?><span><?= e($short[$k] ?? $sec[$k][1]) ?></span></a>
+        <a href="<?= $sec[$k][0] ?>"<?= $active($sec[$k][0]) ?>><?= $ico($sec[$k][2]) ?><span><?= e($short[$k] ?? $sec[$k][1]) ?></span><?= $badge($k) ?></a>
     <?php endforeach; ?>
     <button type="button" data-sheet-open<?= $moreOn ? ' class="active"' : '' ?>><?= $ico('menu') ?><span>Més</span></button>
 </nav>
@@ -136,7 +145,7 @@ $moreOn = !array_filter(array_merge($tabs), static fn ($k) => $on($sec[$k][0])) 
         <?php foreach ($groups as $g => $keys): ?>
             <p class="sheet-g"><?= e($g) ?></p>
             <div class="sheet-items">
-                <?php foreach ($keys as $k): ?><a href="<?= $sec[$k][0] ?>"<?= $active($sec[$k][0]) ?>><?= $ico($sec[$k][2]) ?><span><?= e($sec[$k][1]) ?></span></a><?php endforeach; ?>
+                <?php foreach ($keys as $k): ?><a href="<?= $sec[$k][0] ?>"<?= $active($sec[$k][0]) ?>><?= $ico($sec[$k][2]) ?><span><?= e($sec[$k][1]) ?></span><?= $badge($k) ?></a><?php endforeach; ?>
             </div>
         <?php endforeach; ?>
         <?php if (Auth::isAdmin()): ?>
